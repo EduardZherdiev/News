@@ -58,3 +58,20 @@
 5. Публічна сторінка, login, PostgreSQL read/write і static files працюють.
 6. `DEBUG=False` не розкриває traceback, secrets або database credentials.
 7. Повторний deploy не втрачає дані PostgreSQL.
+
+
+## Фактичні команди реалізації
+
+Локально (Python 3.12+):
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements/local.txt
+python manage.py migrate
+python manage.py create_portal_admin_group
+python manage.py check
+pytest -q
+```
+
+Результат перевірки реалізації: `python manage.py check` без помилок, `makemigrations --check --dry-run` повідомляє `No changes detected`, а цільовий suite pytest проходить. Для production використовуйте `DJANGO_SETTINGS_MODULE=config.settings.production`, environment variables з `.env.example` і `render.yaml`.

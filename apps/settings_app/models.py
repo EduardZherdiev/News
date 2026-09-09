@@ -1,0 +1,6 @@
+from django.conf import settings
+from django.core.validators import MinValueValidator,MaxValueValidator,RegexValidator
+from django.db import models
+class SiteSettings(models.Model):
+ singleton_key=models.CharField(max_length=20,unique=True,default="default"); background_color=models.CharField(max_length=7,default="#f7f8fa",validators=[RegexValidator(r"^#[0-9A-Fa-f]{6}$")]); text_color=models.CharField(max_length=7,default="#1f2937",validators=[RegexValidator(r"^#[0-9A-Fa-f]{6}$")]); base_font_size=models.PositiveIntegerField(default=16,validators=[MinValueValidator(12),MaxValueValidator(24)]); updated_by=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,blank=True,on_delete=models.SET_NULL); created_at=models.DateTimeField(auto_now_add=True); updated_at=models.DateTimeField(auto_now=True)
+ class Meta: constraints=[models.CheckConstraint(condition=models.Q(singleton_key="default"),name="site_settings_singleton_key_default")]

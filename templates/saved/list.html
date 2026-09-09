@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<h1>Збережені матеріали</h1>{% for item in saved %}<p><a href="{% url 'materials:detail' item.material.slug %}">{{ item.material.title }}</a><form method="post" action="{% url 'saved:delete' item.material.id %}">{% csrf_token %}<button>Видалити</button></form></p>{% empty %}<p>Список порожній.</p>{% endfor %}{% endblock %}

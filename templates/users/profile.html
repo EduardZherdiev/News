@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<h1>Профіль {{ user.username }}</h1>{% if ban %}<div class="notice">Ваші активні дії обмежено до {{ ban.ends_at|default:'скасування' }}. Причина: {{ ban.reason }}</div>{% endif %}<p>Email: {{ user.email }}</p>{% endblock %}

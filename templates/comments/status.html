@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<h1>Статус коментаря</h1><p>{{ comment.get_status_display }}</p>{% if comment.status == 'pending' %}<p>Коментар очікує перевірки.</p>{% endif %}{% endblock %}

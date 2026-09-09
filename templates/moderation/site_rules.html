@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<h1>{{ rule.title }}</h1>{% if editing %}<form method="post">{% csrf_token %}<input name="title" value="{{ rule.title }}"><textarea name="body" required>{{ rule.body }}</textarea><button>Зберегти</button></form>{% else %}<div>{{ rule.body|linebreaks }}</div>{% endif %}{% endblock %}

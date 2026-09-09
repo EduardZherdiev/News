@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: city-news-portal
+    runtime: python
+    buildCommand: pip install -r requirements/production.txt && python manage.py collectstatic --noinput
+    startCommand: gunicorn config.wsgi:application
+    releaseCommand: python manage.py migrate && python manage.py create_portal_admin_group
+    envVars:
+      - key: SECRET_KEY
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: city-news-db
+          property: connectionString
+      - key: DEBUG
+        value: "False"
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+databases:
+  - name: city-news-db
+    databaseName: news
+    user: news

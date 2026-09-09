@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<h1>Рекомендовано для вас</h1>{% for material in materials %}<p><a href="{% url 'materials:detail' material.slug %}">{{ material.title }}</a></p>{% empty %}<p>Поки що немає рекомендацій.</p>{% endfor %}{% endblock %}
