@@ -4,3 +4,10 @@ from tests.factories import material
 @pytest.mark.django_db
 def test_search_fields():
  m=material(title="City roads"); assert SearchService.search("roads").filter(pk=m.pk).exists()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("query", ["", "   ", "roads,", "news!"])
+def test_invalid_search_queries_return_no_results(query):
+ material(title="City roads")
+ assert not SearchService.search(query).exists()

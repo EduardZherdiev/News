@@ -5,12 +5,15 @@
     <div><span class="eyebrow">ПОРТАЛ ГРОМАДИ</span><h1>Важливе поруч.<br><em>Завжди в курсі.</em></h1><p>Останні новини міста, корисні історії та події, які стосуються кожного.</p></div>
     <div class="hero-shape"><span>СЬОГОДНІ<br><b>В ЕПІЦЕНТРІ</b></span></div>
   </section>
-  <div class="section-heading"><div><span class="eyebrow">ОСТАННЄ</span><h2>{{ title }}</h2></div><a class="outline-link" href="{% url 'materials:news' %}">Усі новини <span>→</span></a></div>
+  <div class="section-heading"><div><span class="eyebrow">ОСТАННЄ</span><h2>{{ title }}</h2></div><a class="outline-link" href="{% url 'materials:news' %}">Усі новини<span class="arrow">→</span></a></div>
   <section class="cards">
     {% for material in materials %}
-      <article class="card">
-        <div class="card-image {% cycle 'image-one' 'image-two' 'image-three' %}"><span>{{ material.get_material_type_display }}</span></div>
-        <div class="card-body"><div class="card-meta">{{ material.published_at|date:'d.m.Y' }} <span>·</span> {{ material.view_count }} переглядів</div><h3><a href="{% url 'materials:detail' material.slug %}">{{ material.title }}</a></h3><p>{{ material.excerpt|default:material.body|truncatewords:24 }}</p><a class="read-more" href="{% url 'materials:detail' material.slug %}">Читати далі <span>↗</span></a></div>
+      <article class="card" onclick="window.location.href='{% url 'materials:detail' material.slug %}'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location.href='{% url 'materials:detail' material.slug %}'}" tabindex="0" role="link" aria-label="Відкрити: {{ material.title }}">
+        <div class="card-image {% cycle 'image-one' 'image-two' 'image-three' %}">
+          {% if material.image %}<img src="{{ material.image.url }}" alt="{{ material.title }}">{% endif %}
+          <span>{{ material.get_material_type_display }}</span>
+        </div>
+        <div class="card-body"><div class="card-meta">{{ material.published_at|date:'d.m.Y' }} <span>·</span> {{ material.view_count }} переглядів</div><h3>{{ material.title }}</h3><p>{{ material.excerpt|default:material.body|truncatewords:24 }}</p><span class="read-more">Читати далі <span>↗</span></span></div>
       </article>
     {% empty %}<div class="empty-state"><h3>Новин поки немає</h3><p>Додайте перший матеріал через адміністративну панель.</p><a class="button" href="/admin/">Відкрити адмінпанель</a></div>{% endfor %}
   </section>

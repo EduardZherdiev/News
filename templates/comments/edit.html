@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Редагування коментаря — Міські новини{% endblock %}
+{% block content %}
+<section class="article-page comment-edit-page">
+  <span class="eyebrow">ВАШ КОМЕНТАР</span>
+  <h1>Редагувати коментар</h1>
+  <form class="comment-form" method="post">
+    {% csrf_token %}
+    {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
+    <textarea name="body" required maxlength="5000">{{ comment.body }}</textarea>
+    <button class="button" type="submit">Зберегти зміни</button>
+    <a class="cancel-link" href="{% url 'materials:detail' comment.material.slug %}">Скасувати</a>
+  </form>
+</section>
+{% endblock %}

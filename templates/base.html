@@ -22,16 +22,30 @@
         <a href="{% url 'materials:articles' %}">Статті</a>
         <a href="{% url 'moderation:site-rules' %}">Правила</a>
       </nav>
-      <form class="search-form" action="{% url 'materials:search' %}">
-        <input name="q" value="{{ query|default:'' }}" placeholder="Пошук новин">
-        <button aria-label="Знайти">⌕</button>
+      <form class="search-form" action="{% url 'materials:search' %}" method="get">
+        <input name="q" value="{{ query|default:'' }}" placeholder="Пошук новин" maxlength="100" pattern="[A-Za-zА-Яа-яЁёІіЇїЄєҐґ0-9\s-]+" title="Використовуйте лише літери, цифри, пробіли або дефіс">
+        <button type="submit" aria-label="Знайти">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path>
+          </svg>
+        </button>
       </form>
       <div class="account-links">
-        {% if user.is_authenticated %}<a href="{% url 'users:profile' %}">Профіль</a>{% else %}<a class="login-link" href="{% url 'users:login' %}">Увійти</a>{% endif %}
+        {% if user.is_authenticated %}
+          <a class="icon-button" href="{% url 'users:profile' %}" aria-label="Профіль" title="Профіль">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c.8-3.2 3.1-5 7-5s6.2 1.8 7 5"></path></svg>
+          </a>
+          <form class="logout-form" method="post" action="{% url 'users:logout' %}">
+            {% csrf_token %}
+            <button class="icon-button" type="submit" aria-label="Вийти" title="Вийти">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19H10"></path><path d="M14 8l4 4-4 4"></path><path d="M18 12H9"></path></svg>
+            </button>
+          </form>
+        {% else %}<a class="login-link" href="{% url 'users:login' %}">Увійти</a>{% endif %}
       </div>
     </div>
   </header>
-  <main>{% block content %}{% endblock %}</main>
+  <main class="site-main">{% block content %}{% endblock %}</main>
   <footer><div class="footer-inner"><strong>Міські новини</strong><span>Новини громади щодня</span><span>© 2026</span></div></footer>
 </body>
 </html>

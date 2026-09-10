@@ -16,6 +16,18 @@ python manage.py runserver
 
 Health check: `http://127.0.0.1:8000/health/`. Тести: `pytest -q`. Docker Compose запускає web і PostgreSQL: `docker compose up --build`.
 
+### Тестові облікові записи
+
+Команда `seed_demo_data` створює їх лише для локальної розробки:
+
+| Роль | Логін | Пароль |
+|---|---|---|
+| Адміністратор | `admin` | `AdminNews2026!` |
+| Редактор | `editor` | `EditorNews2026!` |
+| Читач | `reader` | `ReaderNews2026!` |
+
+Адміністратор: `http://localhost:8000/admin/`. Не використовуйте ці паролі у production.
+
 ## Основні URL
 
 - `/` — опубліковані матеріали; `/search/?q=...` — пошук; `/site-rules/` — правила сайту.
