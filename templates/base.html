@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="{% static 'css/theme.css' %}">
   <style>:root{--background-color:{{ site_settings.background_color|default:'#f4f7fb' }};--text-color:{{ site_settings.text_color|default:'#172033' }};--base-font-size:{{ site_settings.base_font_size|default:16 }}px}</style>
 </head>
-<body>
+<body class="{% if user.is_authenticated and user.theme == 'dark' %}theme-dark{% endif %}" data-server-theme="{% if user.is_authenticated %}{{ user.theme }}{% endif %}">
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="{% url 'materials:home' %}"><span class="brand-mark">М</span><span>Міські<br><b>новини</b></span></a>
@@ -30,6 +30,17 @@
           </svg>
         </button>
       </form>
+      <div class="theme-switcher header-theme-switcher" aria-label="Вибір теми">
+        {% if user.is_authenticated %}
+          <form method="post" action="{% url 'users:change-theme' %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button class="theme-toggle-button" type="submit" name="theme-theme" value="{% if user.theme == 'dark' %}light{% else %}dark{% endif %}" aria-label="Змінити тему" title="Змінити тему">{% if user.theme == 'dark' %}☀{% else %}☾{% endif %}</button>
+          </form>
+        {% else %}
+          <button class="theme-toggle-button theme-toggle-client" type="button" aria-label="Змінити тему" title="Змінити тему">☾</button>
+        {% endif %}
+      </div>
       <div class="account-links">
         {% if user.is_authenticated %}
           <a class="icon-button" href="{% url 'users:profile' %}" aria-label="Профіль" title="Профіль">
@@ -48,4 +59,20 @@
   <main class="site-main">{% block content %}{% endblock %}</main>
   <footer><div class="footer-inner"><strong>Міські новини</strong><span>Новини громади щодня</span><span>© 2026</span></div></footer>
 </body>
+<script>
+  (function () {
+    const serverTheme = document.body.dataset.serverTheme;
+    const currentTheme = serverTheme || localStorage.getItem("news-theme") || "light";
+    document.body.classList.toggle("theme-dark", currentTheme === "dark");
+    document.querySelectorAll(".theme-toggle-client").forEach(function (button) {
+      button.textContent = currentTheme === "dark" ? "☀" : "☾";
+      button.addEventListener("click", function () {
+        const theme = document.body.classList.contains("theme-dark") ? "light" : "dark";
+        document.body.classList.toggle("theme-dark", theme === "dark");
+        localStorage.setItem("news-theme", theme);
+        button.textContent = theme === "dark" ? "☀" : "☾";
+      });
+    });
+  })();
+</script>
 </html>

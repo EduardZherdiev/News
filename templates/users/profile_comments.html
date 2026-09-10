@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Мої коментарі — Міські новини{% endblock %}
+{% block content %}
+<section class="profile-page">
+  <a class="back-link" href="{% url 'users:profile' %}">← До профілю</a>
+  <span class="eyebrow">ІСТОРІЯ АКТИВНОСТІ</span>
+  <h1>Мої коментарі</h1>
+  <section class="profile-card profile-comments">{% for comment in comments %}<article class="profile-comment"><div><strong>{{ comment.material.title }}</strong><p>{{ comment.body }}</p><small>{{ comment.created_at|date:'d.m.Y H:i' }} · {{ comment.get_status_display }}</small>{% for violation in comment.violations.all %}<small class="comment-reason">Причина: {{ violation.description }}</small>{% endfor %}</div><a class="outline-link" href="{% url 'materials:detail' comment.material.slug %}">Переглянути</a></article>{% empty %}<p>Ви ще не залишали коментарів.</p>{% endfor %}</section>
+</section>
+{% endblock %}

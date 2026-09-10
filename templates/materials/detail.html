@@ -8,26 +8,98 @@
   <p class="article-meta">{{ material.author.username|default:'Редакція' }} · {{ material.published_at|date:'d.m.Y H:i' }} · Перегляди: {{ material.view_count }}</p>
   {% if material.category %}<p class="article-category">{{ material.category.name }}</p>{% endif %}
   <div class="article-body">{{ material.body|linebreaks }}</div>
-  {% if user.is_authenticated %}<form class="comment-form" method="post" action="{% url 'comment-create' material.id %}">{% csrf_token %}<textarea name="body" required placeholder="Ваш коментар"></textarea><button class="button" type="submit">Надіслати коментар</button></form>{% else %}<p class="login-prompt"><a href="{% url 'users:login' %}">Увійдіть</a>, щоб залишити коментар.</p>{% endif %}
+  {% if user.is_authenticated %}<form class="comment-form ajax-comment-form" method="post" action="{% url 'comment-create' material.id %}">{% csrf_token %}<textarea name="body" required placeholder="Ваш коментар"></textarea><button class="button" type="submit">Надіслати коментар</button><p class="form-error comment-form-error" hidden></p></form>{% else %}<p class="login-prompt"><a href="{% url 'users:login' %}">Увійдіть</a>, щоб залишити коментар.</p>{% endif %}
   <h2>Коментарі</h2>
-  {% for comment in material.comments.all %}{% if comment.status == 'published' or comment.user == user %}<div class="comment" id="comment-{{ comment.id }}"><div class="comment-view"><p><strong>{{ comment.author_label }}</strong>: {{ comment.body }}</p>{% if comment.user == user and comment.status != 'deleted' %}<div class="comment-actions"><button class="icon-action edit-comment" type="button" aria-label="Редагувати коментар" title="Редагувати"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"></path><path d="m13.5 6.5 4 4"></path></svg></button><form method="post" action="{% url 'comment-delete' comment.id %}">{% csrf_token %}<button class="icon-action delete-action" type="submit" aria-label="Видалити коментар" title="Видалити"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14"></path><path d="M10 11v6M14 11v6"></path><path d="M8 7l1-3h6l1 3M6 7l1 14h10l1-14"></path></svg></button></form></div>{% endif %}{% if comment.status != 'published' %}<small class="comment-status">Статус: {{ comment.get_status_display }}</small>{% endif %}</div>{% if comment.user == user and comment.status != 'deleted' %}<form class="inline-edit-form" method="post" action="{% url 'comment-edit' comment.id %}">{% csrf_token %}<textarea name="body" required maxlength="5000">{{ comment.body }}</textarea><div class="inline-edit-actions"><button class="comment-action-button save-comment" type="submit">Зберегти</button><button class="comment-action-button cancel-edit" type="button">Скасувати</button></div></form>{% endif %}</div>{% endif %}{% endfor %}
+  {% for comment in material.comments.all %}
+    {% if comment.status != 'deleted' %}
+      {% if comment.status == 'published' or comment.user == user %}
+        <div class="comment" id="comment-{{ comment.id }}">
+          <div class="comment-view">
+            <p class="comment-author"><strong>{{ comment.author_label }}</strong></p>
+            <div class="comment-text" tabindex="0">{{ comment.body }}</div>
+            <time class="comment-date" datetime="{{ comment.updated_at|date:'c' }}">
+              Дата: {{ comment.updated_at|date:'d.m.Y H:i' }}
+            </time>
+            {% if comment.user == user %}
+              <div class="comment-actions">
+                <button class="icon-action edit-comment" type="button" aria-label="Редагувати коментар" title="Редагувати">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"></path><path d="m13.5 6.5 4 4"></path></svg>
+                </button>
+                <form class="delete-comment-form" method="post" action="{% url 'comment-delete' comment.id %}">
+                  {% csrf_token %}
+                  <button class="icon-action delete-action" type="submit" aria-label="Видалити коментар" title="Видалити">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14"></path><path d="M10 11v6M14 11v6"></path><path d="M8 7l1-3h6l1 3M6 7l1 14h10l1-14"></path></svg>
+                  </button>
+                </form>
+              </div>
+            {% endif %}
+            {% if comment.status == 'hidden' or comment.status == 'rejected' %}<small class="comment-status">Статус: {{ comment.get_status_display }}</small>{% endif %}
+          </div>
+          {% if comment.user == user %}
+            <form class="inline-edit-form" method="post" action="{% url 'comment-edit' comment.id %}" hidden>
+              {% csrf_token %}
+              <input type="hidden" name="body" value="">
+              <div class="inline-edit-actions">
+                <button class="icon-action save-comment" type="submit" aria-label="Зберегти" title="Зберегти"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"></path><path d="M8 4v6h8V4M8 20v-6h8v6"></path></svg></button>
+                <button class="icon-action cancel-edit" type="button" aria-label="Скасувати" title="Скасувати"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
+              </div>
+            </form>
+          {% endif %}
+        </div>
+      {% endif %}
+    {% endif %}
+  {% endfor %}
 </article>
 <script>
-document.querySelectorAll(".comment").forEach(function (comment) {
+function setupComment(comment) {
   const edit = comment.querySelector(".edit-comment");
-  const view = comment.querySelector(".comment-view");
   const form = comment.querySelector(".inline-edit-form");
+  const text = comment.querySelector(".comment-text");
+  const bodyInput = form && form.querySelector('input[name="body"]');
   const cancel = comment.querySelector(".cancel-edit");
-  if (!edit || !form) return;
+  const deleteForm = comment.querySelector(".delete-comment-form");
+  if (!edit || !form || !text || !bodyInput || !cancel || !deleteForm) return;
+  let originalBody = text.textContent.trim();
+
   edit.addEventListener("click", function () {
-    view.hidden = true;
     form.hidden = false;
-    form.querySelector("textarea").focus();
+    edit.hidden = true;
+    deleteForm.hidden = true;
+    text.contentEditable = "true";
+    text.classList.add("editing");
+    text.focus();
   });
+
   cancel.addEventListener("click", function () {
+    text.textContent = originalBody;
+    text.contentEditable = "false";
+    text.classList.remove("editing");
     form.hidden = true;
-    view.hidden = false;
+    edit.hidden = false;
+    deleteForm.hidden = false;
   });
-});
+
+  form.addEventListener("submit", function (event) {
+    const updatedBody = text.textContent.trim();
+    if (!updatedBody) {
+      event.preventDefault();
+      alert("Коментар не може бути порожнім!");
+      text.focus();
+      return;
+    }
+
+    bodyInput.value = updatedBody;
+    event.preventDefault();
+    fetch(form.action,{method:"POST",body:new FormData(form),headers:{"X-Requested-With":"XMLHttpRequest"}}).then(function(response){return response.json().then(function(data){if(!response.ok)throw new Error(data.detail||"Помилка збереження");return data;});}).then(function(data){console.log("Оновлений текст коментаря:",data.body);text.contentEditable="false";text.classList.remove("editing");form.hidden=true;edit.hidden=false;deleteForm.hidden=false;originalBody=data.body;text.textContent=data.body;text.nextElementSibling.textContent="Дата: "+data.date;}).catch(function(error){alert(error.message);});
+  });
+
+  deleteForm.addEventListener("submit",function(event){event.preventDefault();if(!confirm("Видалити цей коментар?"))return;fetch(this.action,{method:"POST",body:new FormData(this),headers:{"X-Requested-With":"XMLHttpRequest"}}).then(function(response){if(!response.ok)throw new Error("Не вдалося видалити коментар");comment.remove();}).catch(function(error){alert(error.message);});});
+}
+
+document.querySelectorAll(".comment").forEach(setupComment);
+
+const commentForm=document.querySelector(".ajax-comment-form");
+if(commentForm){commentForm.addEventListener("submit",function(event){event.preventDefault();const error=document.querySelector(".comment-form-error");error.hidden=true;fetch(commentForm.action,{method:"POST",body:new FormData(commentForm),headers:{"X-Requested-With":"XMLHttpRequest"}}).then(function(response){return response.json().then(function(data){if(!response.ok)throw new Error(data.detail||"Не вдалося надіслати коментар");return data;});}).then(function(data){const comment=document.createElement("div");comment.className="comment";comment.id="comment-"+data.comment_id;const csrf=commentForm.querySelector('input[name="csrfmiddlewaretoken"]').value;comment.innerHTML="<div class=\"comment-view\"><p class=\"comment-author\"><strong>"+escapeHtml(data.author)+"</strong></p><div class=\"comment-text\" tabindex=\"0\">"+escapeHtml(data.body)+"</div><time class=\"comment-date\">Дата: "+data.date+"</time><div class=\"comment-actions\"><button class=\"icon-action edit-comment\" type=\"button\" aria-label=\"Редагувати\" title=\"Редагувати\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z\"></path><path d=\"m13.5 6.5 4 4\"></path></svg></button><form class=\"delete-comment-form\" method=\"post\" action=\"/account/comments/"+data.comment_id+"/delete/\"><input type=\"hidden\" name=\"csrfmiddlewaretoken\" value=\""+csrf+"\"><button class=\"icon-action delete-action\" type=\"submit\" aria-label=\"Видалити\" title=\"Видалити\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 7h14\"></path><path d=\"M10 11v6M14 11v6\"></path><path d=\"M8 7l1-3h6l1 3M6 7l1 14h10l1-14\"></path></svg></button></form></div></div><form class=\"inline-edit-form\" method=\"post\" action=\"/account/comments/"+data.comment_id+"/edit/\" hidden><input type=\"hidden\" name=\"csrfmiddlewaretoken\" value=\""+csrf+"\"><input type=\"hidden\" name=\"body\" value=\"\"><div class=\"inline-edit-actions\"><button class=\"icon-action save-comment\" type=\"submit\" aria-label=\"Зберегти\" title=\"Зберегти\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 4h11l3 3v13H5z\"></path><path d=\"M8 4v6h8V4M8 20v-6h8v6\"></path></svg></button><button class=\"icon-action cancel-edit\" type=\"button\" aria-label=\"Скасувати\" title=\"Скасувати\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 6 12 12M18 6 6 18\"></path></svg></button></div></form>";document.querySelector(".comment-form").insertAdjacentElement("afterend",comment);setupComment(comment);commentForm.reset();}).catch(function(error){error.textContent=error.message;error.hidden=false;});});}
+function escapeHtml(value){const element=document.createElement("div");element.textContent=value;return element.innerHTML;}
 </script>
 {% endblock %}

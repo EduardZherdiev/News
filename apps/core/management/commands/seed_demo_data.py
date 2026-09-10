@@ -14,20 +14,43 @@ class Command(BaseCommand):
     help = "Create a small set of published demo news for local development."
 
     def handle(self, *args, **options):
-        category, _ = Category.objects.get_or_create(
-            slug="city", defaults={"name": "Місто", "description": "Новини громади"}
-        )
+        categories = {
+            slug: Category.objects.get_or_create(slug=slug, defaults={"name": name, "description": description})[0]
+            for slug, name, description in [
+                ("sport", "Спорт", "Спортивні події та активний спосіб життя."),
+                ("lifestyle", "Стиль життя", "Здоров'я, культура, дозвілля та повсякденні звички."),
+                ("news", "Новини", "Головні події міста та громади."),
+            ]
+        }
         tag_names = ["Громада", "Події", "Розвиток"]
         tags = [
             Tag.objects.get_or_create(name=name, defaults={"slug": name.lower()})[0]
             for name in tag_names
         ]
         items = [
-            ("У центрі міста відкрили новий громадський простір", "Місто отримало місце для зустрічей, подій і відпочинку мешканців.", "news", "News.jpg"),
-            ("Як зміниться рух транспорту цього тижня", "Розповідаємо про тимчасові зміни маршрутів і важливі обмеження для водіїв.", "news", "news-1.jpg"),
-            ("П’ять ідей для активного вихідного у нашій громаді", "Добірка місцевих локацій та подій, які варто відвідати цієї суботи.", "article", "news-3.jpg"),
+            ("Міська команда готується до нового сезону", "Тренери та спортсмени розповіли про підготовку до важливих стартів.", "article", "sport"),
+            ("Відкритий турнір з вуличного баскетболу", "На міському майданчику зустрінуться команди різного віку.", "news", "sport"),
+            ("Як безпечно почати бігати навесні", "Практичні поради для тих, хто хоче додати більше руху у свій день.", "article", "sport"),
+            ("Юні плавці привезли нагороди з обласних змагань", "Команда дитячої спортивної школи здобула призові місця.", "news", "sport"),
+            ("Маршрут вихідного дня для велосипедистів", "Добірка безпечних доріг і мальовничих зупинок неподалік міста.", "article", "sport"),
+            ("Ранкова зарядка просто неба", "У парку стартують безкоштовні тренування для мешканців громади.", "news", "sport"),
+            ("Спорт об'єднує сусідів", "Історія дворової ліги, яка перетворила змагання на добру традицію.", "article", "sport"),
+            ("П’ять звичок для спокійнішого ранку", "Невеликі зміни, які допомагають почати день організовано.", "article", "lifestyle"),
+            ("Місцеві майстри відкрили ярмарок виробів", "На вихідних можна буде придбати кераміку, текстиль і подарунки ручної роботи.", "news", "lifestyle"),
+            ("Як облаштувати затишний робочий простір", "Поради щодо світла, порядку та зручної організації домашнього місця.", "article", "lifestyle"),
+            ("Кіноклуб запрошує на вечір українського кіно", "Після показу відбудеться відкрите обговорення стрічки.", "news", "lifestyle"),
+            ("Сезонні овочі: просте меню на тиждень", "Добірка доступних ідей для корисних домашніх страв.", "article", "lifestyle"),
+            ("У бібліотеці запрацював клуб настільних ігор", "Щосуботи відвідувачі зможуть знайомитися з новими іграми.", "news", "lifestyle"),
+            ("Містяни діляться ідеями для зеленого міста", "Громадська ініціатива збирає пропозиції щодо дворів і громадських просторів.", "article", "lifestyle"),
+            ("У центрі міста відкрили новий громадський простір", "Місто отримало місце для зустрічей, подій і відпочинку мешканців.", "news", "news"),
+            ("Як зміниться рух транспорту цього тижня", "Розповідаємо про тимчасові зміни маршрутів і важливі обмеження для водіїв.", "news", "news"),
+            ("П’ять ідей для активного вихідного у нашій громаді", "Добірка місцевих локацій та подій, які варто відвідати цієї суботи.", "article", "news"),
+            ("Оновлений парк відкриють для відвідувачів", "У зеленій зоні завершили облаштування освітлення та лавок.", "news", "news"),
+            ("Громада обговорила план розвитку району", "Мешканці подали пропозиції щодо транспорту, безпеки та благоустрою.", "article", "news"),
+            ("У місті стартує весняне прибирання", "Волонтери та комунальні служби долучаться до спільної акції.", "news", "news"),
+            ("Новий простір для навчання відкрили в громаді", "Школярі та дорослі отримали доступ до сучасної освітньої зони.", "article", "news"),
         ]
-        for title, excerpt, material_type, image_name in items:
+        for title, excerpt, material_type, category_slug in items:
             material, created = Material.objects.get_or_create(
                 title=title,
                 defaults={
@@ -35,18 +58,22 @@ class Command(BaseCommand):
                     "excerpt": excerpt,
                     "body": f"{excerpt}\n\nСлідкуйте за оновленнями міського порталу новин.",
                     "material_type": material_type,
-                    "category": category,
+                    "category": categories[category_slug],
                     "status": "published",
                     "published_at": timezone.now(),
                 },
             )
             if not material.image:
+                image_name = ["News.jpg", "news-1.jpg", "news-3.jpg"][material.pk % 3]
                 image_path = Path("static/images") / image_name
                 if image_path.exists():
                     with image_path.open("rb") as image_file:
                         material.image.save(image_name, File(image_file), save=True)
-            if created:
-                material.tags.set(tags[:2])
+            material.category = categories[category_slug]
+            material.status = "published"
+            material.published_at = material.published_at or timezone.now()
+            material.save(update_fields=["category", "status", "published_at"])
+            material.tags.set(tags[:2])
         User = get_user_model()
         credentials = [
             ("admin", "AdminNews2026!", True, True),
