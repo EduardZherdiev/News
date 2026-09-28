@@ -6,6 +6,8 @@
   <span class="eyebrow">{{ material.get_material_type_display|upper }}</span>
   <h1>{{ material.title }}</h1>
   <p class="article-meta">{{ material.author.username|default:'Редакція' }} · {{ material.published_at|date:'d.m.Y H:i' }} · Перегляди: {{ material.view_count }}</p>
+  <p class="article-author">Автор: <strong>{{ material.author.username|default:'Редакція' }}</strong></p>
+  {% if user.is_authenticated %}<form class="save-material-form" method="post" action="{% if is_saved %}{% url 'saved:delete' material.id %}{% else %}{% url 'saved:add' material.id %}{% endif %}">{% csrf_token %}<button class="outline-link" type="submit">{% if is_saved %}✓ Збережено{% else %}☆ Зберегти матеріал{% endif %}</button></form>{% endif %}
   {% if material.category %}<p class="article-category">{{ material.category.name }}</p>{% endif %}
   <div class="article-body">{{ material.body|linebreaks }}</div>
   {% if user.is_authenticated %}<form class="comment-form ajax-comment-form" method="post" action="{% url 'comment-create' material.id %}">{% csrf_token %}<textarea name="body" required placeholder="Ваш коментар"></textarea><button class="button" type="submit">Надіслати коментар</button><p class="form-error comment-form-error" hidden></p></form>{% else %}<p class="login-prompt"><a href="{% url 'users:login' %}">Увійдіть</a>, щоб залишити коментар.</p>{% endif %}

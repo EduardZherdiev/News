@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} — Міські новини{% endblock %}
+{% block content %}
+<section class="article-page editorial-page">
+  <a class="back-link" href="{% url 'materials:editorial' %}">← До редакції</a>
+  <span class="eyebrow">РЕДАКЦІЙНА ПАНЕЛЬ</span><h1>{{ title }}</h1>
+  <p class="editorial-form-intro">Заповніть поля нижче, щоб підготувати матеріал до публікації.</p>
+  <div class="editorial-preview">
+    <div class="preview-heading"><span class="eyebrow">ПОПЕРЕДНІЙ ПЕРЕГЛЯД КАРТКИ</span><small>Зміни відображаються одразу</small></div>
+    <article class="card preview-card" id="preview-card" tabindex="0" role="button" aria-label="Відкрити повний попередній перегляд">
+      <div class="card-image"><img id="preview-image" src="{% if material.image %}{{ material.image.url }}{% endif %}" alt="Попередній перегляд"><span id="preview-type">{{ material.get_material_type_display|default:"Новина" }}</span></div>
+      <div class="card-body"><div class="card-meta" id="preview-category">{{ material.category.name|default:"Без теми" }}</div><h3 id="preview-title">{{ material.title|default:"Заголовок матеріалу" }}</h3><p id="preview-excerpt">{{ material.excerpt|default:"Короткий опис матеріалу" }}</p><span class="read-more">Відкрити повний перегляд <span>↗</span></span></div>
+    </article>
+    <small class="preview-hint">Натисніть на картку, щоб переглянути всю статтю.</small>
+  </div>
+  <form class="editorial-form-modern" method="post" enctype="multipart/form-data">{% csrf_token %}
+    {% for field in form %}<div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}{% if field.errors %}<small class="form-error">{{ field.errors|striptags }}</small>{% endif %}</div>{% endfor %}
+    <div class="editorial-form-actions"><a class="outline-link" href="{% url 'materials:editorial' %}">Скасувати</a><button class="button" type="submit">Зберегти матеріал</button></div>
+  </form>
+</section>
+<div class="preview-modal" id="preview-modal" hidden>
+  <div class="preview-modal-backdrop" data-close-preview></div>
+  <article class="preview-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="full-preview-title">
+    <button class="preview-modal-close" type="button" data-close-preview aria-label="Закрити попередній перегляд">×</button>
+    <div class="preview-modal-image"><img id="full-preview-image" alt=""></div>
+    <span class="eyebrow" id="full-preview-type">НОВИНА</span>
+    <h2 id="full-preview-title">Заголовок матеріалу</h2>
+    <p class="article-meta" id="full-preview-meta">Без теми</p>
+    <p class="preview-modal-excerpt" id="full-preview-excerpt"></p>
+    <div class="preview-modal-body" id="full-preview-body"></div>
+  </article>
+</div>
+<script>
+  (function () {
+    const form = document.querySelector(".editorial-form-modern");
+    if (!form) return;
+    const field = name => form.querySelector("[name='" + name + "']");
+    const text = (name, fallback) => (field(name)?.value || "").trim() || fallback;
+    const title = document.getElementById("preview-title");
+    const excerpt = document.getElementById("preview-excerpt");
+    const category = document.getElementById("preview-category");
+    const type = document.getElementById("preview-type");
+    const image = document.getElementById("preview-image");
+    const body = field("body");
+    const previewCard = document.getElementById("preview-card");
+    const modal = document.getElementById("preview-modal");
+    const fullImage = document.getElementById("full-preview-image");
+    const fullType = document.getElementById("full-preview-type");
+    const fullTitle = document.getElementById("full-preview-title");
+    const fullMeta = document.getElementById("full-preview-meta");
+    const fullExcerpt = document.getElementById("full-preview-excerpt");
+    const fullBody = document.getElementById("full-preview-body");
+    function update() {
+      title.textContent = text("title", "Заголовок матеріалу");
+      excerpt.textContent = text("excerpt", "Короткий опис матеріалу");
+      const selectedCategory = field("category")?.selectedOptions[0];
+      category.textContent = selectedCategory?.textContent || "Без теми";
+      const selectedType = field("material_type")?.selectedOptions[0];
+      type.textContent = selectedType?.textContent || "Новина";
+      fullTitle.textContent = title.textContent;
+      fullMeta.textContent = category.textContent;
+      fullType.textContent = type.textContent.toUpperCase();
+      fullExcerpt.textContent = excerpt.textContent;
+      fullBody.textContent = body?.value || "Текст матеріалу";
+      fullImage.src = image.src;
+      fullImage.alt = title.textContent;
+      fullImage.parentElement.hidden = !image.getAttribute("src");
+    }
+    form.querySelectorAll("input, textarea, select").forEach(input => input.addEventListener("input", update));
+    form.querySelectorAll("select").forEach(input => input.addEventListener("change", update));
+    field("image")?.addEventListener("change", function () {
+      const file = this.files && this.files[0];
+      if (file) image.src = URL.createObjectURL(file);
+      update();
+    });
+    update();
+    function openPreview() { update(); modal.hidden = false; document.body.classList.add("preview-open"); }
+    function closePreview() { modal.hidden = true; document.body.classList.remove("preview-open"); }
+    previewCard.addEventListener("click", openPreview);
+    previewCard.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openPreview(); }
+    });
+    modal.querySelectorAll("[data-close-preview]").forEach(button => button.addEventListener("click", closePreview));
+    document.addEventListener("keydown", event => { if (event.key === "Escape" && !modal.hidden) closePreview(); });
+  })();
+</script>
+{% endblock %}

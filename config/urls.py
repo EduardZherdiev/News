@@ -8,6 +8,7 @@ urlpatterns = [
     path("saved/", include("apps.saved.urls")), path("", include("apps.comments.urls")),
     path("", include("apps.moderation.urls")), path("dashboard/", include("apps.dashboard.urls")),
     path("recommendations/", include("apps.recommendations.urls")),
+    path("site-settings/", include("apps.settings_app.urls")),
     path("importers/", include("apps.importers.urls")), path("api/", include("apps.materials.api.urls")),
     path("api/", include("apps.saved.api.urls")), path("api/", include("apps.comments.api.urls")),
     path("api/", include("apps.recommendations.api.urls")), path("api/", include("apps.moderation.api.urls")),

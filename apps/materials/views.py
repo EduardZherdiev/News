@@ -1,25 +1,84 @@
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404,redirect,render
+from django.core.exceptions import PermissionDenied
 from .models import Material,Category,Tag
-from .services import MaterialQueryService,increment_view_count
+from .services import MaterialQueryService,increment_view_count,save_material
+from .forms import MaterialForm
 from .search import SearchService
+from apps.recommendations.services import ViewHistoryService
 def home(request):
- qs=MaterialQueryService.sorted(MaterialQueryService.accessible(request.user),request.GET.get("sort")); return render(request,"materials/list.html",{"materials":Paginator(qs,12).get_page(request.GET.get("page")),"title":"Останні матеріали"})
+ qs=MaterialQueryService.sorted(MaterialQueryService.accessible(request.user).filter(material_type="news"),"-published_at")
+ return render(request,"materials/list.html",{"materials":list(qs[:3]),"title":"Останні новини","is_home":True})
 def material_list(request,material_type=None):
- qs=MaterialQueryService.accessible(request.user);
- if material_type: qs=qs.filter(material_type=material_type)
- qs=MaterialQueryService.sorted(qs,request.GET.get("sort")); return render(request,"materials/list.html",{"materials":Paginator(qs,12).get_page(request.GET.get("page")),"title":"Матеріали"})
+ qs=MaterialQueryService.accessible(request.user)
+ category=request.GET.get("category")
+ if category:
+  qs=qs.filter(category__slug=category)
+ selected_type=request.GET.get("type",material_type or "")
+ if selected_type:
+  qs=qs.filter(material_type=selected_type)
+ query=request.GET.get("q","").strip()
+ if query:
+  qs=qs.filter(title__icontains=query)
+ page=Paginator(MaterialQueryService.sorted(qs,request.GET.get("sort")),9).get_page(request.GET.get("page"))
+ return render(request,"materials/list.html",{"materials":page,"title":"Новини" if material_type=="news" else "Статті" if material_type=="article" else "Матеріали","categories":Category.objects.all(),"selected_category":category,"selected_type":selected_type,"selected_sort":request.GET.get("sort","")})
 def category_list(request,slug):
- category=get_object_or_404(Category,slug=slug); qs=MaterialQueryService.sorted(MaterialQueryService.accessible(request.user).filter(category=category),request.GET.get("sort")); return render(request,"materials/list.html",{"materials":qs,"title":category.name})
+ category=get_object_or_404(Category,slug=slug)
+ qs=MaterialQueryService.sorted(MaterialQueryService.accessible(request.user).filter(category=category),request.GET.get("sort"))
+ return render(request,"materials/list.html",{"materials":Paginator(qs,9).get_page(request.GET.get("page")),"title":category.name,"categories":Category.objects.all(),"selected_category":slug,"selected_sort":request.GET.get("sort","")})
 def tag_list(request,slug):
- tag=get_object_or_404(Tag,slug=slug); qs=MaterialQueryService.sorted(MaterialQueryService.accessible(request.user).filter(tags=tag),request.GET.get("sort")); return render(request,"materials/list.html",{"materials":qs,"title":tag.name})
+ tag=get_object_or_404(Tag,slug=slug)
+ qs=MaterialQueryService.sorted(MaterialQueryService.accessible(request.user).filter(tags=tag),request.GET.get("sort"))
+ return render(request,"materials/list.html",{"materials":Paginator(qs,9).get_page(request.GET.get("page")),"title":tag.name,"categories":Category.objects.all(),"selected_sort":request.GET.get("sort","")})
 def search(request):
  q=request.GET.get("q","").strip()
  from apps.core.utils import is_valid_search_query
  if not is_valid_search_query(q):
   return redirect("materials:home")
  title=f"Пошук: {q}" if q else "Пошук новин"
- return render(request,"materials/list.html",{"materials":SearchService.search(q,request.user),"title":title,"query":q})
+ qs=MaterialQueryService.sorted(SearchService.search(q,request.user),request.GET.get("sort"))
+ return render(request,"materials/list.html",{"materials":Paginator(qs,9).get_page(request.GET.get("page")),"title":title,"query":q,"categories":Category.objects.all(),"selected_sort":request.GET.get("sort","")})
 def detail(request,slug):
- material=get_object_or_404(MaterialQueryService.accessible(request.user),slug=slug); increment_view_count(material); material.refresh_from_db(fields=["view_count"]); return render(request,"materials/detail.html",{"material":material})
+ material=get_object_or_404(MaterialQueryService.accessible(request.user),slug=slug); increment_view_count(material)
+ if request.user.is_authenticated: ViewHistoryService.record(request.user,material)
+ is_saved=request.user.is_authenticated and material.saved_by.filter(user=request.user).exists()
+ material.refresh_from_db(fields=["view_count"]); return render(request,"materials/detail.html",{"material":material,"is_saved":is_saved})
+
+def _editor_required(request):
+ if not request.user.is_authenticated or not request.user.is_staff: raise PermissionDenied
+
+@login_required
+def editorial_index(request):
+ _editor_required(request)
+ qs=Material.objects.all() if request.user.is_superuser else Material.objects.filter(author=request.user)
+ category=request.GET.get("category")
+ material_type=request.GET.get("type")
+ status=request.GET.get("status")
+ query=request.GET.get("q","").strip()
+ if category: qs=qs.filter(category__slug=category)
+ if material_type: qs=qs.filter(material_type=material_type)
+ if status: qs=qs.filter(status=status)
+ if query: qs=qs.filter(title__icontains=query)
+ qs=MaterialQueryService.sorted(qs,request.GET.get("sort"))
+ return render(request,"materials/editorial_index.html",{"materials":Paginator(qs,9).get_page(request.GET.get("page")),"categories":Category.objects.all(),"selected_category":category,"selected_type":material_type,"selected_status":status,"selected_sort":request.GET.get("sort",""),"query":query})
+
+@login_required
+def editorial_create(request):
+ _editor_required(request)
+ form=MaterialForm(request.POST or None,request.FILES or None)
+ if form.is_valid():
+  material=form.save(commit=False); material.author=request.user; save_material(material); form.save_m2m()
+  return redirect("materials:editorial")
+ return render(request,"materials/editorial_form.html",{"form":form,"title":"Додати матеріал"})
+
+@login_required
+def editorial_edit(request,material_id):
+ _editor_required(request)
+ qs=Material.objects.all() if request.user.is_superuser else Material.objects.filter(author=request.user)
+ material=get_object_or_404(qs,pk=material_id)
+ form=MaterialForm(request.POST or None,request.FILES or None,instance=material)
+ if form.is_valid():
+  material=form.save(commit=False); save_material(material); form.save_m2m()
+  return redirect("materials:editorial")
+ return render(request,"materials/editorial_form.html",{"form":form,"title":"Редагувати матеріал","material":material})

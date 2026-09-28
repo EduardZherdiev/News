@@ -5,7 +5,7 @@
   <a class="back-link" href="{% url 'users:profile' %}">← До профілю</a>
   <span class="eyebrow">НАЛАШТУВАННЯ АКАУНТА</span>
   <h1>Редагування профілю</h1>
-  <div class="profile-edit-grid">
+  <div>
     <section class="profile-card"><h2>Особисті дані</h2><form method="post" class="profile-form">{% csrf_token %}<input type="hidden" name="action" value="profile">{% for field in profile_form %}<label>{{ field.label }}{{ field }}{% if field.errors %}<small class="form-error">{{ field.errors|striptags }}</small>{% endif %}</label>{% endfor %}<button class="button" type="submit">Зберегти дані</button></form></section>
     <section class="profile-card"><h2>Пароль</h2><form method="post" class="profile-form">{% csrf_token %}<input type="hidden" name="action" value="password">{% for field in password_form %}<label>{{ field.label }}{{ field }}{% if field.errors %}<small class="form-error">{{ field.errors|striptags }}</small>{% endif %}</label>{% endfor %}{% if password_form.non_field_errors %}<small class="form-error">{{ password_form.non_field_errors|striptags }}</small>{% endif %}<button class="button" type="submit">Змінити пароль</button></form></section>
   </div>

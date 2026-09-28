@@ -10,9 +10,10 @@
 ### Користувачі
 
 - `users_customuser` — користувачі Django та профільні дані.
-  - `theme` — `light` або `dark`.
-  - стандартні поля Django: username, email, password, first_name, last_name,
-    is_active, is_staff тощо.
+  - тема не зберігається в БД: авторизований користувач має її в session,
+    гість — у `localStorage` браузера.
+  - ім'я та прізвище не зберігаються; використовуються username, email,
+    password, is_active, is_staff та інші службові поля Django.
 - `auth_group`, `auth_permission`,
   `users_customuser_groups`, `users_customuser_user_permissions` —
   стандартні таблиці груп і дозволів Django.

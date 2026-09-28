@@ -5,16 +5,29 @@
     <div><span class="eyebrow">ПОРТАЛ ГРОМАДИ</span><h1>Важливе поруч.<br><em>Завжди в курсі.</em></h1><p>Останні новини міста, корисні історії та події, які стосуються кожного.</p></div>
     <div class="hero-shape"><span>СЬОГОДНІ<br><b>В ЕПІЦЕНТРІ</b></span></div>
   </section>
-  <div class="section-heading"><div><span class="eyebrow">ОСТАННЄ</span><h2>{{ title }}</h2></div><a class="outline-link" href="{% url 'materials:news' %}">Усі новини<span class="arrow">→</span></a></div>
+  <div class="section-heading" id="materials"><div><span class="eyebrow">МАТЕРІАЛИ</span><h2>{{ title }}</h2></div>{% if is_home %}<a class="outline-link" href="{% url 'materials:catalog' %}">Усі матеріали<span class="arrow">→</span></a>{% endif %}</div>
+  {% if not is_home %}<form id="public-catalog-filters" class="catalog-filters public-filters" method="get" data-auto-submit>
+    <select name="category"><option value="">Усі теми</option>{% for category in categories %}<option value="{{ category.slug }}" {% if selected_category == category.slug %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select>
+    <select name="type"><option value="">Усі типи</option><option value="news" {% if selected_type == "news" %}selected{% endif %}>Новини</option><option value="article" {% if selected_type == "article" %}selected{% endif %}>Статті</option></select>
+    <select name="sort"><option value="">Спочатку нові</option><option value="oldest" {% if selected_sort == "oldest" %}selected{% endif %}>Спочатку старі</option><option value="title" {% if selected_sort == "title" %}selected{% endif %}>За назвою</option><option value="views" {% if selected_sort == "views" %}selected{% endif %}>За переглядами</option></select>
+    {% if materials.has_other_pages %}<div class="pagination pagination-inline" aria-label="Пагінація">
+      {% if materials.has_previous %}<a href="{% querystring page=materials.previous_page_number %}#materials">←</a>{% endif %}
+      <label for="public-page-number">Сторінка</label>
+      <input id="public-page-number" name="page" type="number" min="1" max="{{ materials.paginator.num_pages }}" value="{{ materials.number }}" required inputmode="numeric">
+      <span>з {{ materials.paginator.num_pages }}</span>
+      {% if materials.has_next %}<a href="{% querystring page=materials.next_page_number %}#materials">→</a>{% endif %}
+    </div>{% endif %}
+  </form>{% endif %}
   <section class="cards">
-    {% for material in materials %}
+    {% for material in materials %}{% if material.image %}
       <article class="card" onclick="window.location.href='{% url 'materials:detail' material.slug %}'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location.href='{% url 'materials:detail' material.slug %}'}" tabindex="0" role="link" aria-label="Відкрити: {{ material.title }}">
-        <div class="card-image {% cycle 'image-one' 'image-two' 'image-three' %}">
-          {% if material.image %}<img src="{{ material.image.url }}" alt="{{ material.title }}">{% endif %}
+        <div class="card-image">
+          <img src="{{ material.image.url }}" alt="{{ material.title }}" loading="lazy">
           <span>{{ material.get_material_type_display }}</span>
         </div>
-        <div class="card-body"><div class="card-meta">{{ material.published_at|date:'d.m.Y' }} <span>·</span> {{ material.view_count }} переглядів</div><h3>{{ material.title }}</h3><p>{{ material.excerpt|default:material.body|truncatewords:24 }}</p><span class="read-more">Читати далі <span>↗</span></span></div>
-      </article>
-    {% empty %}<div class="empty-state"><h3>Новин поки немає</h3><p>Додайте перший матеріал через адміністративну панель.</p><a class="button" href="/admin/">Відкрити адмінпанель</a></div>{% endfor %}
+        <div class="card-body"><div class="card-meta">{{ material.category.name|default:'Без теми' }} <span>·</span> {{ material.published_at|date:'d.m.Y' }} <span>·</span> {{ material.view_count }} переглядів</div><h3>{{ material.title }}</h3><small class="material-author">Автор: {{ material.author.username|default:'Редакція' }}</small><p>{{ material.excerpt|default:material.body|truncatewords:24 }}</p><span class="read-more">Читати далі <span>↗</span></span></div>
+      </article>{% endif %}
+    {% empty %}<div class="empty-state"><h3>Матеріалів поки немає</h3><p>Додайте перший матеріал через редакцію.</p></div>{% endfor %}
   </section>
+  {% if not is_home %}{% include "materials/_pagination.html" with page_obj=materials %}{% endif %}
 {% endblock %}

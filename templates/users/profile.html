@@ -4,10 +4,11 @@
 <section class="profile-page">
   <span class="eyebrow">ОСОБИСТИЙ КАБІНЕТ</span>
   <h1>Профіль {{ user.username }}</h1>
-  {% if ban %}<div class="notice">Ваші дії обмежено до {{ ban.ends_at|default:'скасування' }}. Причина: {{ ban.reason }}</div>{% endif %}
+  {% if ban %}<div class="profile-card notice">Ваші дії обмежено до {{ ban.ends_at|default:'скасування' }}. Причина: {{ ban.reason }}</div>{% endif %}
   <div class="profile-menu">
-    <a class="profile-menu-card" href="{% url 'users:profile-edit' %}"><span class="profile-menu-icon">✎</span><strong>Редагувати профіль</strong><small>Особисті дані, email і пароль</small></a>
-    <a class="profile-menu-card" href="{% url 'users:profile-comments' %}"><span class="profile-menu-icon">☷</span><strong>Мої коментарі</strong><small>Історія, статуси та причини модерації</small></a>
+    <a class="profile-menu-card" href="{% url 'users:profile-edit' %}"><span class="profile-menu-icon">✎</span><strong>Редагувати профіль</strong><small>Особисті дані та пароль</small></a>
+    <a class="profile-menu-card" href="{% url 'saved:list' %}"><span class="profile-menu-icon">☆</span><strong>Збережені новини</strong><small>Картки матеріалів для подальшого читання</small></a>
+    {% if user.is_staff %}<a class="profile-menu-card" href="{% url 'dashboard:index' %}"><span class="profile-menu-icon">▥</span><strong>Рейтинги матеріалів</strong><small>Діаграми переглядів, коментарів і збережень</small></a><a class="profile-menu-card" href="{% url 'settings_app:site-settings' %}"><span class="profile-menu-icon">⚙</span><strong>Налаштування сайту</strong><small>Кольори, шрифт і вигляд сайту</small></a>{% endif %}
   </div>
 </section>
 {% endblock %}

@@ -1,0 +1,11 @@
+{% if page_obj.has_other_pages %}
+<nav class="pagination" aria-label="Пагінація">
+  {% if page_obj.has_previous %}<a href="{% querystring page=page_obj.previous_page_number %}#materials">←</a>{% endif %}
+  <form class="pagination-jump" method="get" action="{% querystring page='' %}#materials">
+    <label for="page-number-{{ page_obj.number }}">Сторінка</label>
+    <input id="page-number-{{ page_obj.number }}" name="page" type="number" min="1" max="{{ page_obj.paginator.num_pages }}" value="{{ page_obj.number }}" required inputmode="numeric">
+    <span>з {{ page_obj.paginator.num_pages }}</span>
+  </form>
+  {% if page_obj.has_next %}<a href="{% querystring page=page_obj.next_page_number %}#materials">→</a>{% endif %}
+</nav>
+{% endif %}

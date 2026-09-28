@@ -1,1 +1,15 @@
-{% extends 'base.html' %}{% block content %}<h1>Панель адміністратора</h1><p>Порушень: {{ stats.violations }} · Коментарів: {{ stats.comments }} · Збережень: {{ stats.saves }}</p>{% for comment in comments %}<div><strong>{{ comment.material.title }}</strong> — {{ comment.body }} ({{ comment.status }})<form method="post" action="{% url 'dashboard:comment-action' comment.id %}">{% csrf_token %}<input name="reason" placeholder="Причина"><button name="decision" value="published">Опублікувати</button><button name="decision" value="hidden">Приховати</button></form></div>{% endfor %}{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Панель адміністратора — Міські новини{% endblock %}
+{% block content %}
+<section class="article-page dashboard-page">
+  <h1>Панель адміністратора</h1>
+  <p class="article-meta">Порушень: {{ stats.violations }} · Коментарів: {{ stats.comments }} · Збережень: {{ stats.saves }}</p>
+  <div class="dashboard-rankings">
+    <section class="profile-card ranking-chart"><h2>Рейтинг за переглядами</h2>{% for item in stats.materials_by_views %}<div class="ranking-row"><div class="ranking-label"><a href="{% url 'materials:detail' item.slug %}">{{ forloop.counter }}. {{ item.title }}</a><strong>{{ item.view_count }}</strong></div><div class="ranking-track"><span style="width:{{ item.chart_width }}%"></span></div></div>{% empty %}<p>Даних поки немає.</p>{% endfor %}</section>
+    <section class="profile-card ranking-chart"><h2>Рейтинг за коментарями</h2>{% for item in stats.materials_by_comments %}<div class="ranking-row"><div class="ranking-label"><span>{{ forloop.counter }}. {{ item.title }}</span><strong>{{ item.comment_count }}</strong></div><div class="ranking-track"><span style="width:{{ item.chart_width }}%"></span></div></div>{% empty %}<p>Даних поки немає.</p>{% endfor %}</section>
+    <section class="profile-card ranking-chart"><h2>Рейтинг за збереженнями</h2>{% for item in stats.materials_by_saves %}<div class="ranking-row"><div class="ranking-label"><span>{{ forloop.counter }}. {{ item.title }}</span><strong>{{ item.save_count }}</strong></div><div class="ranking-track"><span style="width:{{ item.chart_width }}%"></span></div></div>{% empty %}<p>Даних поки немає.</p>{% endfor %}</section>
+  </div>
+  <h2>Останні коментарі</h2>
+  {% for comment in comments %}<div class="profile-card"><strong>{{ comment.material.title }}</strong> — {{ comment.body }} ({{ comment.status }})<form method="post" action="{% url 'dashboard:comment-action' comment.id %}">{% csrf_token %}<input name="reason" placeholder="Причина"><button class="button" name="decision" value="published">Опублікувати</button><button class="outline-link" name="decision" value="hidden">Приховати</button></form></div>{% empty %}<p>Коментарів поки немає.</p>{% endfor %}
+</section>
+{% endblock %}

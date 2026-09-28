@@ -12,15 +12,15 @@
   <link rel="stylesheet" href="{% static 'css/theme.css' %}">
   <style>:root{--background-color:{{ site_settings.background_color|default:'#f4f7fb' }};--text-color:{{ site_settings.text_color|default:'#172033' }};--base-font-size:{{ site_settings.base_font_size|default:16 }}px}</style>
 </head>
-<body class="{% if user.is_authenticated and user.theme == 'dark' %}theme-dark{% endif %}" data-server-theme="{% if user.is_authenticated %}{{ user.theme }}{% endif %}">
+<body>
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="{% url 'materials:home' %}"><span class="brand-mark">М</span><span>Міські<br><b>новини</b></span></a>
       <nav class="main-nav">
         <a href="{% url 'materials:home' %}">Головна</a>
-        <a href="{% url 'materials:news' %}">Новини</a>
-        <a href="{% url 'materials:articles' %}">Статті</a>
+        <a href="{% url 'materials:catalog' %}">Матеріали</a>
         <a href="{% url 'moderation:site-rules' %}">Правила</a>
+        {% if user.is_staff %}<a href="{% url 'materials:editorial' %}">Редакція</a>{% endif %}
       </nav>
       <form class="search-form" action="{% url 'materials:search' %}" method="get">
         <input name="q" value="{{ query|default:'' }}" placeholder="Пошук новин" maxlength="100" pattern="[A-Za-zА-Яа-яЁёІіЇїЄєҐґ0-9\s-]+" title="Використовуйте лише літери, цифри, пробіли або дефіс">
@@ -31,15 +31,7 @@
         </button>
       </form>
       <div class="theme-switcher header-theme-switcher" aria-label="Вибір теми">
-        {% if user.is_authenticated %}
-          <form method="post" action="{% url 'users:change-theme' %}">
-            {% csrf_token %}
-            <input type="hidden" name="next" value="{{ request.get_full_path }}">
-            <button class="theme-toggle-button" type="submit" name="theme-theme" value="{% if user.theme == 'dark' %}light{% else %}dark{% endif %}" aria-label="Змінити тему" title="Змінити тему">{% if user.theme == 'dark' %}☀{% else %}☾{% endif %}</button>
-          </form>
-        {% else %}
-          <button class="theme-toggle-button theme-toggle-client" type="button" aria-label="Змінити тему" title="Змінити тему">☾</button>
-        {% endif %}
+        <button class="theme-toggle-button theme-toggle-client" type="button" aria-label="Змінити тему" title="Змінити тему">☾</button>
       </div>
       <div class="account-links">
         {% if user.is_authenticated %}
@@ -61,15 +53,31 @@
 </body>
 <script>
   (function () {
-    const serverTheme = document.body.dataset.serverTheme;
-    const currentTheme = serverTheme || localStorage.getItem("news-theme") || "light";
+    const scrollKey = "news-scroll-position";
+    const savedScroll = sessionStorage.getItem(scrollKey);
+    if (savedScroll !== null) {
+      sessionStorage.removeItem(scrollKey);
+      window.scrollTo(0, Number(savedScroll));
+    }
+    document.querySelectorAll("[data-auto-submit]").forEach(function (form) {
+      form.querySelectorAll("select").forEach(function (field) {
+        field.addEventListener("change", function () {
+          sessionStorage.setItem(scrollKey, String(window.scrollY));
+          document.querySelectorAll(".cards").forEach(function (cards) {
+            cards.classList.add("is-loading");
+          });
+          form.submit();
+        });
+      });
+    });
+    const currentTheme = sessionStorage.getItem("news-theme") || "light";
     document.body.classList.toggle("theme-dark", currentTheme === "dark");
     document.querySelectorAll(".theme-toggle-client").forEach(function (button) {
       button.textContent = currentTheme === "dark" ? "☀" : "☾";
       button.addEventListener("click", function () {
         const theme = document.body.classList.contains("theme-dark") ? "light" : "dark";
         document.body.classList.toggle("theme-dark", theme === "dark");
-        localStorage.setItem("news-theme", theme);
+        sessionStorage.setItem("news-theme", theme);
         button.textContent = theme === "dark" ? "☀" : "☾";
       });
     });

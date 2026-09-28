@@ -4,8 +4,9 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.urls import reverse_lazy
-from .forms import RegistrationForm,ProfileForm,PasswordChangeForm,ThemeForm
+from .forms import RegistrationForm,ProfileForm,PasswordChangeForm
 from .services import active_ban_for
+from apps.saved.models import SavedMaterial
 class UserLoginView(LoginView): template_name="users/login.html"
 class UserLogoutView(LogoutView): next_page=reverse_lazy("materials:home")
 def register(request):
@@ -19,9 +20,7 @@ def profile(request):
 @login_required
 def change_theme(request):
     if request.method=="POST":
-        theme_form=ThemeForm(request.POST,instance=request.user,prefix="theme")
-        if theme_form.is_valid():
-            theme_form.save()
+        request.session["theme"]=request.POST.get("theme","light")
     next_url=request.POST.get("next") or request.META.get("HTTP_REFERER") or "materials:home"
     if url_has_allowed_host_and_scheme(next_url,allowed_hosts={request.get_host()},require_https=request.is_secure()):
         return redirect(next_url)
@@ -33,7 +32,9 @@ def profile_edit(request):
     password_form=PasswordChangeForm(request.user,request.POST or None,prefix="password")
     if request.method=="POST":
         action=request.POST.get("action")
-        form=profile_form if action=="profile" else password_form
+        form={"profile":profile_form,"password":password_form}.get(action)
+        if form is None:
+            return redirect("users:profile-edit")
         if form.is_valid():
             form.save()
             if action=="password": update_session_auth_hash(request,request.user)

@@ -1,1 +1,14 @@
-{% extends 'base.html' %}{% block content %}<h1>Збережені матеріали</h1>{% for item in saved %}<p><a href="{% url 'materials:detail' item.material.slug %}">{{ item.material.title }}</a><form method="post" action="{% url 'saved:delete' item.material.id %}">{% csrf_token %}<button>Видалити</button></form></p>{% empty %}<p>Список порожній.</p>{% endfor %}{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Збережені новини — Міські новини{% endblock %}
+{% block content %}
+<section class="profile-page">
+  <a class="back-link" href="{% url 'users:profile' %}">← До профілю</a>
+  <span class="eyebrow">ДЛЯ ПОДАЛЬШОГО ЧИТАННЯ</span><h1>Збережені новини</h1>
+  <div class="saved-material-cards">
+    {% for item in saved %}<article class="card saved-material-card">
+      {% if item.material.image %}<a href="{% url 'materials:detail' item.material.slug %}" class="card-image"><img src="{{ item.material.image.url }}" alt="{{ item.material.title }}" loading="lazy"><span>{{ item.material.get_material_type_display }}</span></a>{% endif %}
+      <div class="card-body"><div class="card-meta">{{ item.material.category.name|default:"Без теми" }}</div><h3><a href="{% url 'materials:detail' item.material.slug %}">{{ item.material.title }}</a></h3><p>{{ item.material.excerpt|default:item.material.body|truncatewords:20 }}</p><form method="post" action="{% url 'saved:delete' item.material.id %}">{% csrf_token %}<button class="outline-link" type="submit">Прибрати зі збережених</button></form></div>
+    </article>{% empty %}<div class="empty-state"><h3>Збережених матеріалів немає</h3><p>На сторінці новини натисніть «Зберегти матеріал».</p></div>{% endfor %}
+  </div>
+</section>
+{% endblock %}

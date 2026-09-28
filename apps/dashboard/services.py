@@ -1,8 +1,26 @@
-from django.db.models import Count,Sum
+from django.db import models
+from django.db.models import Count
 from apps.materials.models import Material
 from apps.comments.models import Comment
 from apps.saved.models import SavedMaterial
 from apps.moderation.models import Violation,Ban
 class StatisticsService:
  @staticmethod
- def summary(limit=10): return {"materials_by_views":list(Material.objects.filter(status="published").order_by("-view_count")[:limit].values("id","title","view_count")),"comments":Comment.objects.count(),"saves":SavedMaterial.objects.count(),"violations":Violation.objects.count(),"automatic_bans":Ban.objects.filter(source="automatic").count(),"manual_bans":Ban.objects.filter(source="administrator").count()}
+ def _with_chart_width(items,field):
+  maximum=max((item[field] for item in items),default=0)
+  for item in items:
+   item["chart_width"]=max(4,round(item[field]/maximum*100)) if maximum else 0
+  return items
+ @staticmethod
+ def summary(limit=10):
+  published=Material.objects.filter(status="published")
+  by_views=list(published.order_by("-view_count","-published_at")[:limit].values("id","slug","title","view_count"))
+  by_comments=list(published.annotate(comment_count=Count("comments",filter=~models.Q(comments__status="deleted"))).order_by("-comment_count","-published_at")[:limit].values("id","slug","title","comment_count"))
+  by_saves=list(published.annotate(save_count=Count("saved_by")).order_by("-save_count","-published_at")[:limit].values("id","slug","title","save_count"))
+  return {
+   "materials_by_views":StatisticsService._with_chart_width(by_views,"view_count"),
+   "materials_by_comments":StatisticsService._with_chart_width(by_comments,"comment_count"),
+   "materials_by_saves":StatisticsService._with_chart_width(by_saves,"save_count"),
+   "comments":Comment.objects.count(),"saves":SavedMaterial.objects.count(),"violations":Violation.objects.count(),
+   "automatic_bans":Ban.objects.filter(source="automatic").count(),"manual_bans":Ban.objects.filter(source="administrator").count(),
+  }

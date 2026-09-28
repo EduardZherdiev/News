@@ -51,12 +51,19 @@ class Command(BaseCommand):
             ("Новий простір для навчання відкрили в громаді", "Школярі та дорослі отримали доступ до сучасної освітньої зони.", "article", "news"),
         ]
         for title, excerpt, material_type, category_slug in items:
+            body = "\n\n".join([
+                excerpt,
+                "Мешканці громади отримають більше можливостей для участі, навчання та спільного відпочинку. Організатори вже підготували програму і запрошують долучатися.",
+                "Подія або ініціатива розвиватиметься протягом найближчих тижнів. Деталі, розклад і практичні рекомендації публікуватимуться на міському порталі.",
+                "Учасники зазначають, що такі проєкти допомагають знайомитися із сусідами, підтримувати місцеві ініціативи та робити щоденне життя громади зручнішим.",
+                "Слідкуйте за оновленнями, перевіряйте актуальний час проведення та обирайте формат участі, який підходить саме вам."
+            ])
             material, created = Material.objects.get_or_create(
                 title=title,
                 defaults={
                     "slug": slugify(title, allow_unicode=True),
                     "excerpt": excerpt,
-                    "body": f"{excerpt}\n\nСлідкуйте за оновленнями міського порталу новин.",
+                    "body": body,
                     "material_type": material_type,
                     "category": categories[category_slug],
                     "status": "published",
@@ -70,9 +77,11 @@ class Command(BaseCommand):
                     with image_path.open("rb") as image_file:
                         material.image.save(image_name, File(image_file), save=True)
             material.category = categories[category_slug]
+            material.body = body
+            material.excerpt = excerpt
             material.status = "published"
             material.published_at = material.published_at or timezone.now()
-            material.save(update_fields=["category", "status", "published_at"])
+            material.save(update_fields=["category", "status", "published_at", "body", "excerpt"])
             material.tags.set(tags[:2])
         User = get_user_model()
         credentials = [
@@ -86,6 +95,8 @@ class Command(BaseCommand):
             user.is_superuser = is_superuser
             user.set_password(password)
             user.save()
+        editor = User.objects.get(username="editor")
+        Material.objects.filter(author__isnull=True).update(author=editor)
         rule, _ = SiteRule.objects.get_or_create(singleton_key="default")
         if len(rule.body) < 300:
             rule.body = DEFAULT_SITE_RULE_BODY

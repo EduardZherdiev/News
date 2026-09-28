@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Редакція — Міські новини{% endblock %}
+{% block content %}
+<section class="article-page editorial-page">
+  <div class="editorial-heading"><div><span class="eyebrow">РЕДАКЦІЙНА ПАНЕЛЬ</span><h1>Мої матеріали</h1><p>Керуйте новинами та статтями, які ви створили.</p></div><a class="button" href="{% url 'materials:editorial-create' %}">＋ Додати матеріал</a></div>
+  <form id="editorial-catalog-filters" class="catalog-filters" method="get">
+    <input type="search" name="q" value="{{ query }}" placeholder="Пошук за заголовком">
+    <select name="category"><option value="">Усі теми</option>{% for category in categories %}<option value="{{ category.slug }}" {% if selected_category == category.slug %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select>
+    <select name="type"><option value="">Усі типи</option><option value="news" {% if selected_type == "news" %}selected{% endif %}>Новини</option><option value="article" {% if selected_type == "article" %}selected{% endif %}>Статті</option></select>
+    <select name="status"><option value="">Усі статуси</option><option value="published" {% if selected_status == "published" %}selected{% endif %}>Опубліковані</option><option value="draft" {% if selected_status == "draft" %}selected{% endif %}>Чернетки</option><option value="archived" {% if selected_status == "archived" %}selected{% endif %}>Архів</option></select>
+    <select name="sort"><option value="">Спочатку нові</option><option value="oldest" {% if selected_sort == "oldest" %}selected{% endif %}>Спочатку старі</option><option value="title" {% if selected_sort == "title" %}selected{% endif %}>За назвою</option><option value="views" {% if selected_sort == "views" %}selected{% endif %}>За переглядами</option></select>
+    <button class="button" type="submit">Застосувати</button>
+    {% if materials.has_other_pages %}<div class="pagination pagination-inline" aria-label="Пагінація">
+      {% if materials.has_previous %}<a href="{% querystring page=materials.previous_page_number %}#materials">←</a>{% endif %}
+      <label for="editorial-page-number">Сторінка</label>
+      <input id="editorial-page-number" name="page" type="number" min="1" max="{{ materials.paginator.num_pages }}" value="{{ materials.number }}" required inputmode="numeric">
+      <span>з {{ materials.paginator.num_pages }}</span>
+      {% if materials.has_next %}<a href="{% querystring page=materials.next_page_number %}#materials">→</a>{% endif %}
+    </div>{% endif %}
+  </form>
+  <div class="editorial-cards">{% for material in materials %}{% if material.image %}<article class="editorial-card editorial-card-link" data-edit-url="{% url 'materials:editorial-edit' material.id %}" tabindex="0" role="link" aria-label="Редагувати: {{ material.title }}">
+    <div class="editorial-card-image"><img src="{{ material.image.url }}" alt="{{ material.title }}" loading="lazy"><span>{{ material.get_material_type_display }}</span></div>
+    <div class="editorial-card-body"><div class="card-meta">{{ material.category.name|default:"Без теми" }} · {{ material.get_status_display }} · {{ material.updated_at|date:"d.m.Y" }}</div><h2>{{ material.title }}</h2><p>{{ material.excerpt|default:material.body|truncatewords:18 }}</p><a class="button editorial-edit-button" href="{% url 'materials:editorial-edit' material.id %}">Редагувати</a></div>
+  </article>{% endif %}{% empty %}<div class="empty-state"><h3>Матеріалів не знайдено</h3><p>Змініть фільтри або створіть перший матеріал.</p></div>{% endfor %}</div>
+  {% include "materials/_pagination.html" with page_obj=materials %}
+</section>
+<script>
+  document.querySelectorAll(".editorial-card-link").forEach(function (card) {
+    card.addEventListener("click", function (event) {
+      if (!event.target.closest("a,button")) window.location.href = card.dataset.editUrl;
+    });
+    card.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); window.location.href = card.dataset.editUrl; }
+    });
+  });
+</script>
+{% endblock %}
