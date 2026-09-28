@@ -4,12 +4,41 @@
 <section class="profile-page">
   <a class="back-link" href="{% url 'users:profile' %}">← До профілю</a>
   <span class="eyebrow">АДМІНІСТРУВАННЯ</span><h1>Налаштування сайту</h1>
-  <section class="profile-card settings-card">
-    <p class="form-note">Зміни застосовуються до всіх сторінок сайту.</p>
-    <form method="post" class="profile-form">{% csrf_token %}
-      {% for field in form %}<label>{{ field.label }}{{ field }}{% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}{% if field.errors %}<small class="form-error">{{ field.errors|striptags }}</small>{% endif %}</label>{% endfor %}
-      <button class="button" type="submit">Зберегти налаштування</button>
-    </form>
-  </section>
+  <div class="settings-layout">
+    <section class="profile-card settings-card">
+      <p class="form-note">Зміни застосовуються до всіх сторінок сайту.</p>
+      <form method="post" class="profile-form settings-form">{% csrf_token %}
+        {% for field in form %}
+          {% if field.name == 'background_color' or field.name == 'text_color' or field.name == 'accent_color' or field.name == 'primary_color' %}
+            <div class="color-setting" data-color-setting>
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              <div class="color-setting-controls">
+                <span class="color-preview" data-color-preview style="background-color:{{ field.value|default:'#f7f8fa' }}" aria-hidden="true"></span>
+                <input id="{{ field.id_for_label }}-picker" data-color-picker type="color" value="{{ field.value|default:'#f7f8fa' }}" aria-label="{{ field.label }} — вибір кольору">
+                <input id="{{ field.id_for_label }}" data-color-text type="text" name="{{ field.html_name }}" value="{{ field.value|default:'#f7f8fa' }}" maxlength="7" pattern="^#[0-9A-Fa-f]{6}$" required aria-label="{{ field.label }} — HEX-код">
+              </div>
+              {% if field.errors %}<small class="form-error">{{ field.errors|striptags }}</small>{% endif %}
+            </div>
+          {% else %}
+            <label for="{{ field.id_for_label }}">{{ field.label }}{{ field }}{% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}{% if field.errors %}<small class="form-error">{{ field.errors|striptags }}</small>{% endif %}</label>
+          {% endif %}
+        {% endfor %}
+        {% if form.non_field_errors %}<small class="form-error">{{ form.non_field_errors|striptags }}</small>{% endif %}
+        <button class="button" type="submit">Зберегти налаштування</button>
+      </form>
+    </section>
+    <section class="profile-card site-preview-card" data-site-preview style="--preview-background:#f7f8fa;--preview-text:#1f2937;--preview-accent:#ff6b4a;--preview-primary:#172033;--preview-font:'DM Sans',system-ui,sans-serif;--preview-size:16px">
+      <h2>Прев’ю сторінки</h2>
+      <div class="site-preview-window">
+        <div class="site-preview-header" style="background:var(--preview-primary);"><span class="site-preview-logo">М</span><strong>Міські новини</strong><span class="site-preview-nav">Головна&nbsp;&nbsp; Матеріали</span></div>
+        <div class="site-preview-body" style="background:var(--preview-background);color:var(--preview-text);font-family:var(--preview-font);font-size:var(--preview-size)">
+          <span class="site-preview-eyebrow" style="color:var(--preview-accent)">МАТЕРІАЛИ</span>
+          <h3>Заголовок новини</h3>
+          <p>Так виглядатиме текст і картка матеріалу після застосування налаштувань.</p>
+          <div class="site-preview-card" style="border-color:var(--preview-accent)"><span style="background:var(--preview-accent)"></span><div><strong>Картка матеріалу</strong><small>Короткий опис новини</small></div></div>
+        </div>
+      </div>
+    </section>
+  </div>
 </section>
 {% endblock %}

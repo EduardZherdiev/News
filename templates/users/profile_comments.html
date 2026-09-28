@@ -1,10 +1,24 @@
 {% extends 'base.html' %}
 {% block title %}Мої коментарі — Міські новини{% endblock %}
 {% block content %}
-<section class="profile-page">
+<section class="profile-page profile-comments-page">
   <a class="back-link" href="{% url 'users:profile' %}">← До профілю</a>
   <span class="eyebrow">ІСТОРІЯ АКТИВНОСТІ</span>
   <h1>Мої коментарі</h1>
-  <section class="profile-card profile-comments">{% for comment in comments %}<article class="profile-comment"><div><strong>{{ comment.material.title }}</strong><p>{{ comment.body }}</p><small>{{ comment.created_at|date:'d.m.Y H:i' }} · {{ comment.get_status_display }}</small>{% for violation in comment.violations.all %}<small class="comment-reason">Причина: {{ violation.description }}</small>{% endfor %}</div><a class="outline-link" href="{% url 'materials:detail' comment.material.slug %}">Переглянути</a></article>{% empty %}<p>Ви ще не залишали коментарів.</p>{% endfor %}</section>
+  <section class="profile-card profile-comments">
+    {% for comment in comments %}<article class="profile-comment">
+      <div class="profile-comment-content">
+        <strong><a href="{% url 'materials:detail' comment.material.slug %}">{{ comment.material.title }}</a></strong>
+        <p>{{ comment.body }}</p>
+        <small>{{ comment.created_at|date:'d.m.Y H:i' }} · Статус: {{ comment.get_status_display }}</small>
+        {% if comment.deleted_at %}<small class="comment-reason">Видалено: {{ comment.deleted_at|date:'d.m.Y H:i' }}</small>{% endif %}
+        {% for violation in comment.violations.all %}<small class="comment-reason"><strong>Причина модерації:</strong> {{ violation.description }} · {{ violation.get_severity_display }}</small>{% endfor %}
+        {% for result in comment.moderation_results.all %}<small class="comment-moderation-info">Рішення: {{ result.get_decision_display }} · {{ result.get_source_display }}</small>{% endfor %}
+        {% for action in comment.moderation_actions.all %}{% if action.reason %}<small class="comment-reason"><strong>{{ action.get_action_type_display }}:</strong> {{ action.reason }}</small>{% endif %}{% endfor %}
+      </div>
+      <a class="outline-link" href="{% url 'materials:detail' comment.material.slug %}">Переглянути</a>
+    </article>{% empty %}<p>Ви ще не залишали коментарів.</p>{% endfor %}
+  </section>
+  {% if bans %}<section class="profile-card profile-bans"><h2>Блокування</h2>{% for ban in bans %}<article class="profile-ban"><strong>{{ ban.get_status_display }}</strong><small>{{ ban.started_at|date:'d.m.Y H:i' }}{% if ban.ends_at %} — {{ ban.ends_at|date:'d.m.Y H:i' }}{% endif %}</small><p>{{ ban.reason }}</p>{% if ban.violation %}<small class="comment-reason">Пов’язане порушення: {{ ban.violation.description }}</small>{% endif %}</article>{% endfor %}</section>{% endif %}
 </section>
 {% endblock %}

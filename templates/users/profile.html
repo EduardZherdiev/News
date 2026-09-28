@@ -2,13 +2,12 @@
 {% block title %}Профіль — Міські новини{% endblock %}
 {% block content %}
 <section class="profile-page">
-  <span class="eyebrow">ОСОБИСТИЙ КАБІНЕТ</span>
-  <h1>Профіль {{ user.username }}</h1>
-  {% if ban %}<div class="profile-card notice">Ваші дії обмежено до {{ ban.ends_at|default:'скасування' }}. Причина: {{ ban.reason }}</div>{% endif %}
   <div class="profile-menu">
-    <a class="profile-menu-card" href="{% url 'users:profile-edit' %}"><span class="profile-menu-icon">✎</span><strong>Редагувати профіль</strong><small>Особисті дані та пароль</small></a>
-    <a class="profile-menu-card" href="{% url 'saved:list' %}"><span class="profile-menu-icon">☆</span><strong>Збережені новини</strong><small>Картки матеріалів для подальшого читання</small></a>
-    {% if user.is_staff %}<a class="profile-menu-card" href="{% url 'dashboard:index' %}"><span class="profile-menu-icon">▥</span><strong>Рейтинги матеріалів</strong><small>Діаграми переглядів, коментарів і збережень</small></a><a class="profile-menu-card" href="{% url 'settings_app:site-settings' %}"><span class="profile-menu-icon">⚙</span><strong>Налаштування сайту</strong><small>Кольори, шрифт і вигляд сайту</small></a>{% endif %}
+    <a class="profile-menu-card" href="{% url 'users:profile-edit' %}"><span class="profile-menu-icon" aria-hidden="true">✎</span><strong>Редагувати профіль</strong></a>
+    <a class="profile-menu-card" href="{% url 'saved:list' %}"><span class="profile-menu-icon" aria-hidden="true">☆</span><strong>Збережені новини</strong></a>
+    <a class="profile-menu-card" href="{% url 'users:profile-comments' %}"><span class="profile-menu-icon" aria-hidden="true">☷</span><strong>Мої коментарі</strong></a>
+    <a class="profile-menu-card profile-history-card" href="{% url 'history' %}"><span class="profile-menu-icon" aria-hidden="true">◌</span><strong>Переглянуте</strong><div class="profile-tag-chart" aria-label="Теги переглянутих матеріалів">{% for tag in tag_stats %}<div class="profile-tag-row"><span title="{{ tag.name }}">{{ tag.name }}</span><i><b style="width:{{ tag.chart_width }}%"></b></i><strong>{{ tag.view_count }}</strong></div>{% empty %}<small>Історія переглядів з’явиться після читання матеріалів.</small>{% endfor %}</div></a>
+    {% if user.is_staff %}<a class="profile-menu-card" href="{% url 'dashboard:index' %}"><span class="profile-menu-icon" aria-hidden="true">▥</span><strong>Рейтинги матеріалів</strong></a><a class="profile-menu-card" href="{% url 'settings_app:site-settings' %}"><span class="profile-menu-icon" aria-hidden="true">⚙</span><strong>Налаштування сайту</strong></a>{% endif %}
   </div>
 </section>
 {% endblock %}

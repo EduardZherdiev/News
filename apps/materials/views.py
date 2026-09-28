@@ -6,10 +6,18 @@ from .models import Material,Category,Tag
 from .services import MaterialQueryService,increment_view_count,save_material
 from .forms import MaterialForm
 from .search import SearchService
-from apps.recommendations.services import ViewHistoryService
+from apps.recommendations.services import ViewHistoryService,RecommendationService
+from apps.saved.models import SavedMaterial
+
+def _saved_ids(request):
+ if not request.user.is_authenticated: return set()
+ return set(SavedMaterial.objects.filter(user=request.user).values_list("material_id",flat=True))
+
 def home(request):
  qs=MaterialQueryService.sorted(MaterialQueryService.accessible(request.user).filter(material_type="news"),"-published_at")
- return render(request,"materials/list.html",{"materials":list(qs[:3]),"title":"Останні новини","is_home":True})
+ materials=RecommendationService.for_user(request.user,limit=3,material_type="news") if request.user.is_authenticated else list(qs[:3])
+ if not materials: materials=list(qs[:3])
+ return render(request,"materials/list.html",{"materials":materials,"title":"Для вас" if request.user.is_authenticated else "Останні новини","is_home":True,"saved_material_ids":_saved_ids(request)})
 def material_list(request,material_type=None):
  qs=MaterialQueryService.accessible(request.user)
  category=request.GET.get("category")
@@ -22,15 +30,15 @@ def material_list(request,material_type=None):
  if query:
   qs=qs.filter(title__icontains=query)
  page=Paginator(MaterialQueryService.sorted(qs,request.GET.get("sort")),9).get_page(request.GET.get("page"))
- return render(request,"materials/list.html",{"materials":page,"title":"Новини" if material_type=="news" else "Статті" if material_type=="article" else "Матеріали","categories":Category.objects.all(),"selected_category":category,"selected_type":selected_type,"selected_sort":request.GET.get("sort","")})
+ return render(request,"materials/list.html",{"materials":page,"title":"Новини" if material_type=="news" else "Статті" if material_type=="article" else "Матеріали","categories":Category.objects.all(),"selected_category":category,"selected_type":selected_type,"selected_sort":request.GET.get("sort",""),"saved_material_ids":_saved_ids(request)})
 def category_list(request,slug):
  category=get_object_or_404(Category,slug=slug)
  qs=MaterialQueryService.sorted(MaterialQueryService.accessible(request.user).filter(category=category),request.GET.get("sort"))
- return render(request,"materials/list.html",{"materials":Paginator(qs,9).get_page(request.GET.get("page")),"title":category.name,"categories":Category.objects.all(),"selected_category":slug,"selected_sort":request.GET.get("sort","")})
+ return render(request,"materials/list.html",{"materials":Paginator(qs,9).get_page(request.GET.get("page")),"title":category.name,"categories":Category.objects.all(),"selected_category":slug,"selected_sort":request.GET.get("sort",""),"saved_material_ids":_saved_ids(request)})
 def tag_list(request,slug):
  tag=get_object_or_404(Tag,slug=slug)
  qs=MaterialQueryService.sorted(MaterialQueryService.accessible(request.user).filter(tags=tag),request.GET.get("sort"))
- return render(request,"materials/list.html",{"materials":Paginator(qs,9).get_page(request.GET.get("page")),"title":tag.name,"categories":Category.objects.all(),"selected_sort":request.GET.get("sort","")})
+ return render(request,"materials/list.html",{"materials":Paginator(qs,9).get_page(request.GET.get("page")),"title":tag.name,"categories":Category.objects.all(),"selected_sort":request.GET.get("sort",""),"saved_material_ids":_saved_ids(request)})
 def search(request):
  q=request.GET.get("q","").strip()
  from apps.core.utils import is_valid_search_query
@@ -38,7 +46,7 @@ def search(request):
   return redirect("materials:home")
  title=f"Пошук: {q}" if q else "Пошук новин"
  qs=MaterialQueryService.sorted(SearchService.search(q,request.user),request.GET.get("sort"))
- return render(request,"materials/list.html",{"materials":Paginator(qs,9).get_page(request.GET.get("page")),"title":title,"query":q,"categories":Category.objects.all(),"selected_sort":request.GET.get("sort","")})
+ return render(request,"materials/list.html",{"materials":Paginator(qs,9).get_page(request.GET.get("page")),"title":title,"query":q,"categories":Category.objects.all(),"selected_sort":request.GET.get("sort",""),"saved_material_ids":_saved_ids(request)})
 def detail(request,slug):
  material=get_object_or_404(MaterialQueryService.accessible(request.user),slug=slug); increment_view_count(material)
  if request.user.is_authenticated: ViewHistoryService.record(request.user,material)

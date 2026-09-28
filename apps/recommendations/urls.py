@@ -1,3 +1,3 @@
 from django.urls import path
-from .views import feed
-urlpatterns=[path("",feed,name="feed")]
+from .views import feed,history
+urlpatterns=[path("",feed,name="feed"),path("history/",history,name="history")]

@@ -1,15 +1,37 @@
 {% extends 'base.html' %}
-{% block title %}Панель адміністратора — Міські новини{% endblock %}
+{% block title %}Рейтинги матеріалів — Міські новини{% endblock %}
 {% block content %}
 <section class="article-page dashboard-page">
-  <h1>Панель адміністратора</h1>
-  <p class="article-meta">Порушень: {{ stats.violations }} · Коментарів: {{ stats.comments }} · Збережень: {{ stats.saves }}</p>
-  <div class="dashboard-rankings">
-    <section class="profile-card ranking-chart"><h2>Рейтинг за переглядами</h2>{% for item in stats.materials_by_views %}<div class="ranking-row"><div class="ranking-label"><a href="{% url 'materials:detail' item.slug %}">{{ forloop.counter }}. {{ item.title }}</a><strong>{{ item.view_count }}</strong></div><div class="ranking-track"><span style="width:{{ item.chart_width }}%"></span></div></div>{% empty %}<p>Даних поки немає.</p>{% endfor %}</section>
-    <section class="profile-card ranking-chart"><h2>Рейтинг за коментарями</h2>{% for item in stats.materials_by_comments %}<div class="ranking-row"><div class="ranking-label"><span>{{ forloop.counter }}. {{ item.title }}</span><strong>{{ item.comment_count }}</strong></div><div class="ranking-track"><span style="width:{{ item.chart_width }}%"></span></div></div>{% empty %}<p>Даних поки немає.</p>{% endfor %}</section>
-    <section class="profile-card ranking-chart"><h2>Рейтинг за збереженнями</h2>{% for item in stats.materials_by_saves %}<div class="ranking-row"><div class="ranking-label"><span>{{ forloop.counter }}. {{ item.title }}</span><strong>{{ item.save_count }}</strong></div><div class="ranking-track"><span style="width:{{ item.chart_width }}%"></span></div></div>{% empty %}<p>Даних поки немає.</p>{% endfor %}</section>
+  <a class="back-link" href="{% url 'users:profile' %}">← До профілю</a>
+  <h1>Рейтинги матеріалів</h1>
+  <div class="ranking-tabs" data-tabs>
+    <div class="ranking-tab-list" role="tablist" aria-label="Вигляд рейтингів">
+      <button class="ranking-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="ranking-table">Таблиця</button>
+      <button class="ranking-tab" type="button" role="tab" aria-selected="false" aria-controls="ranking-bars">Діаграми</button>
+      <button class="ranking-tab" type="button" role="tab" aria-selected="false" aria-controls="ranking-graph">Графік</button>
+    </div>
+
+    <section id="ranking-table" class="ranking-tab-panel" role="tabpanel">
+      <div class="ranking-table-grid">
+        <section class="profile-card ranking-table-card"><h2>Перегляди</h2><table><thead><tr><th>#</th><th>Матеріал</th><th>Значення</th></tr></thead><tbody>{% for item in stats.materials_by_views %}<tr><td>{{ forloop.counter }}</td><td><a href="{% url 'materials:detail' item.slug %}">{{ item.title }}</a></td><td>{{ item.view_count }}</td></tr>{% empty %}<tr><td colspan="3">Даних поки немає.</td></tr>{% endfor %}</tbody></table><div class="ranking-legend"><span class="legend-marker"></span><span>Значення — кількість переглядів матеріалу.</span></div></section>
+        <section class="profile-card ranking-table-card"><h2>Коментарі</h2><table><thead><tr><th>#</th><th>Матеріал</th><th>Значення</th></tr></thead><tbody>{% for item in stats.materials_by_comments %}<tr><td>{{ forloop.counter }}</td><td>{{ item.title }}</td><td>{{ item.comment_count }}</td></tr>{% empty %}<tr><td colspan="3">Даних поки немає.</td></tr>{% endfor %}</tbody></table><div class="ranking-legend"><span class="legend-marker"></span><span>Значення — кількість коментарів до матеріалу.</span></div></section>
+        <section class="profile-card ranking-table-card"><h2>Збереження</h2><table><thead><tr><th>#</th><th>Матеріал</th><th>Значення</th></tr></thead><tbody>{% for item in stats.materials_by_saves %}<tr><td>{{ forloop.counter }}</td><td>{{ item.title }}</td><td>{{ item.save_count }}</td></tr>{% empty %}<tr><td colspan="3">Даних поки немає.</td></tr>{% endfor %}</tbody></table><div class="ranking-legend"><span class="legend-marker"></span><span>Значення — кількість збережень матеріалу.</span></div></section>
+      </div>
+    </section>
+
+    <section id="ranking-bars" class="ranking-tab-panel" role="tabpanel" hidden>
+      <div class="dashboard-rankings">
+        <section class="profile-card ranking-chart"><h2>Перегляди</h2><ol class="ranking-list">{% for item in stats.materials_by_views %}<li class="ranking-row"><div class="ranking-label"><span class="ranking-position">{{ forloop.counter }}</span><a href="{% url 'materials:detail' item.slug %}">{{ item.title }}</a><strong>{{ item.view_count }}</strong></div><div class="ranking-track" role="img" aria-label="{{ item.title }}: {{ item.view_count }} переглядів"><span style="width:{{ item.chart_width }}%"></span></div></li>{% empty %}<li class="ranking-empty">Даних поки немає.</li>{% endfor %}</ol><div class="ranking-legend"><span class="legend-marker"></span><span>Число праворуч і довжина смуги — перегляди.</span></div></section>
+        <section class="profile-card ranking-chart"><h2>Коментарі</h2><ol class="ranking-list">{% for item in stats.materials_by_comments %}<li class="ranking-row"><div class="ranking-label"><span class="ranking-position">{{ forloop.counter }}</span><span>{{ item.title }}</span><strong>{{ item.comment_count }}</strong></div><div class="ranking-track" role="img" aria-label="{{ item.title }}: {{ item.comment_count }} коментарів"><span style="width:{{ item.chart_width }}%"></span></div></li>{% empty %}<li class="ranking-empty">Даних поки немає.</li>{% endfor %}</ol><div class="ranking-legend"><span class="legend-marker"></span><span>Число праворуч і довжина смуги — коментарі.</span></div></section>
+        <section class="profile-card ranking-chart"><h2>Збереження</h2><ol class="ranking-list">{% for item in stats.materials_by_saves %}<li class="ranking-row"><div class="ranking-label"><span class="ranking-position">{{ forloop.counter }}</span><span>{{ item.title }}</span><strong>{{ item.save_count }}</strong></div><div class="ranking-track" role="img" aria-label="{{ item.title }}: {{ item.save_count }} збережень"><span style="width:{{ item.chart_width }}%"></span></div></li>{% empty %}<li class="ranking-empty">Даних поки немає.</li>{% endfor %}</ol><div class="ranking-legend"><span class="legend-marker"></span><span>Число праворуч і довжина смуги — збереження.</span></div></section>
+      </div>
+    </section>
+
+    <section id="ranking-graph" class="ranking-tab-panel" role="tabpanel" hidden>
+      <div class="ranking-graph-grid">
+        {% for title,items,label,max_value in graph_sets %}<section class="profile-card ranking-graph-card"><h2>{{ title }}</h2><div class="line-graph" role="img" aria-label="Графік рейтингу: {{ title }}"><div class="line-graph-gridlines"><i></i><i></i><i></i><i></i></div>{% if items %}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="{{ items.0.graph_points }}"></polyline></svg>{% else %}<p class="ranking-empty">Даних поки немає.</p>{% endif %}<div class="line-graph-labels">{% for item in items %}<span title="{{ item.title }}">{{ forloop.counter }}</span>{% endfor %}</div></div><div class="graph-legend"><span class="legend-marker"></span><span>{{ label }}</span><strong>Макс.: {{ max_value }}</strong></div><div class="graph-legend-list">{% for item in items %}<div><span class="legend-index">{{ forloop.counter }}</span><span>{{ item.title }}</span><strong>{{ item.metric_value }}</strong></div>{% empty %}<span class="ranking-empty">Даних поки немає.</span>{% endfor %}</div></section>{% endfor %}
+      </div>
+    </section>
   </div>
-  <h2>Останні коментарі</h2>
-  {% for comment in comments %}<div class="profile-card"><strong>{{ comment.material.title }}</strong> — {{ comment.body }} ({{ comment.status }})<form method="post" action="{% url 'dashboard:comment-action' comment.id %}">{% csrf_token %}<input name="reason" placeholder="Причина"><button class="button" name="decision" value="published">Опублікувати</button><button class="outline-link" name="decision" value="hidden">Приховати</button></form></div>{% empty %}<p>Коментарів поки немає.</p>{% endfor %}
 </section>
 {% endblock %}

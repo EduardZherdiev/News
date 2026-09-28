@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Переглянуте — Міські новини{% endblock %}
+{% block content %}
+<section class="profile-page history-page">
+  <a class="back-link" href="{% url 'users:profile' %}">← До профілю</a>
+  <span class="eyebrow">ПЕРСОНАЛІЗАЦІЯ</span>
+  <h1>Переглянуте</h1>
+  <section class="profile-card recommendation-explainer"><h2>Як формуються рекомендації</h2><p>Сайт враховує теги матеріалів, які ви читаєте. Чим частіше ви переглядаєте тег, тим більшу вагу він має для добору новин на головній сторінці.</p><a class="button" href="{% url 'feed' %}">Відкрити мою стрічку</a></section>
+  <section class="profile-card tag-statistics-card"><div class="profile-section-heading"><div><h2>Теги переглянутих матеріалів</h2><p class="article-meta">Усього зафіксованих переглядів: {{ total_views }}</p></div></div><div class="tag-statistics-chart">{% for tag in tag_stats %}<div class="tag-stat-row"><div class="tag-stat-label"><strong>{{ tag.name }}</strong><span>{{ tag.view_count }} переглядів</span></div><div class="tag-stat-track"><span style="width:{{ tag.chart_width }}%"></span></div></div>{% empty %}<div class="empty-state"><h3>Історія ще порожня</h3><p>Відкрийте кілька матеріалів, щоб побачити інтереси за тегами.</p></div>{% endfor %}</div></section>
+</section>
+{% endblock %}

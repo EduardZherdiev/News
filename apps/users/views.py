@@ -5,8 +5,8 @@ from django.shortcuts import render, redirect
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.urls import reverse_lazy
 from .forms import RegistrationForm,ProfileForm,PasswordChangeForm
-from .services import active_ban_for
-from apps.saved.models import SavedMaterial
+from apps.moderation.models import Ban
+from apps.recommendations.services import ViewHistoryService
 class UserLoginView(LoginView): template_name="users/login.html"
 class UserLogoutView(LogoutView): next_page=reverse_lazy("materials:home")
 def register(request):
@@ -15,7 +15,7 @@ def register(request):
     return render(request,"users/register.html",{"form":form})
 @login_required
 def profile(request):
-    return render(request,"users/profile.html",{"ban":active_ban_for(request.user)})
+    return render(request,"users/profile.html",{"tag_stats":ViewHistoryService.tag_statistics(request.user)})
 
 @login_required
 def change_theme(request):
@@ -43,5 +43,6 @@ def profile_edit(request):
 
 @login_required
 def profile_comments(request):
-    comments=request.user.comments.select_related("material").prefetch_related("violations").order_by("-created_at")
-    return render(request,"users/profile_comments.html",{"comments":comments})
+    comments=request.user.comments.select_related("material").prefetch_related("violations","moderation_results","moderation_actions").order_by("-created_at")
+    bans=Ban.objects.filter(user=request.user).select_related("violation").order_by("-started_at")
+    return render(request,"users/profile_comments.html",{"comments":comments,"bans":bans})

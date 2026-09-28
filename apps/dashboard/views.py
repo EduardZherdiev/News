@@ -5,7 +5,10 @@ from apps.moderation.models import Violation
 from apps.moderation.services import ModerationService
 from .services import StatisticsService
 @permission_required("moderation.view_violation",raise_exception=True)
-def index(request): return render(request,"dashboard/index.html",{"stats":StatisticsService.summary(),"comments":Comment.objects.select_related("user","material").order_by("-created_at")[:50]})
+def index(request):
+ stats=StatisticsService.summary()
+ graph_sets=[("Перегляди",stats["materials_by_views"],"переглядів",stats["materials_by_views"][0]["view_count"] if stats["materials_by_views"] else 0),("Коментарі",stats["materials_by_comments"],"коментарів",stats["materials_by_comments"][0]["comment_count"] if stats["materials_by_comments"] else 0),("Збереження",stats["materials_by_saves"],"збережень",stats["materials_by_saves"][0]["save_count"] if stats["materials_by_saves"] else 0)]
+ return render(request,"dashboard/index.html",{"stats":stats,"graph_sets":graph_sets})
 @permission_required("comments.change_comment",raise_exception=True)
 def comment_action(request,comment_id):
  comment=get_object_or_404(Comment,pk=comment_id)
