@@ -8,7 +8,7 @@
   <div class="editorial-preview">
     <div class="preview-heading"><span class="eyebrow">ПОПЕРЕДНІЙ ПЕРЕГЛЯД КАРТКИ</span><small>Зміни відображаються одразу</small></div>
     <article class="card preview-card" id="preview-card" tabindex="0" role="button" aria-label="Відкрити повний попередній перегляд">
-      <div class="card-image"><img id="preview-image" src="{% if material.image %}{{ material.image.url }}{% endif %}" alt="Попередній перегляд"><span id="preview-type">{{ material.get_material_type_display|default:"Новина" }}</span></div>
+      <div class="card-image"><img id="preview-image" src="{% if material.image %}{{ material.image.url }}{% endif %}" alt="Попередній перегляд"></div>
       <div class="card-body"><div class="card-meta" id="preview-category">{{ material.category.name|default:"Без теми" }}</div><h3 id="preview-title">{{ material.title|default:"Заголовок матеріалу" }}</h3><p id="preview-excerpt">{{ material.excerpt|default:"Короткий опис матеріалу" }}</p><span class="read-more">Відкрити повний перегляд <span>↗</span></span></div>
     </article>
     <small class="preview-hint">Натисніть на картку, щоб переглянути всю статтю.</small>
@@ -16,6 +16,7 @@
   <form class="editorial-form-modern" method="post" enctype="multipart/form-data">{% csrf_token %}
     {% for field in form %}<div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}{% if field.errors %}<small class="form-error">{{ field.errors|striptags }}</small>{% endif %}</div>{% endfor %}
     <div class="editorial-form-actions"><a class="outline-link" href="{% url 'materials:editorial' %}">Скасувати</a><button class="button" type="submit">Зберегти матеріал</button></div>
+    {% if material %}<section class="moderation-panel"><div><span class="eyebrow">МОДЕРАЦІЯ</span><h2>Стан матеріалу</h2><p>{% if active_material_ban %}Матеріал заблокований і не показується читачам.{% else %}Матеріал доступний для публікації або вже опублікований.{% endif %}</p></div>{% if not active_material_ban %}<label class="form-field">Причина блокування<textarea name="moderation_reason" rows="3" placeholder="Наприклад: порушення правил сайту"></textarea></label>{% endif %}<div class="editorial-form-actions">{% if active_material_ban %}<button class="button" name="moderation_action" value="restore" type="submit">Відновити матеріал</button>{% else %}<button class="button danger-button" name="moderation_action" value="ban" type="submit">Заблокувати матеріал</button>{% endif %}</div></section>{% if can_delete_material %}<form class="editorial-delete-form" method="post" action="{% url 'materials:editorial-delete' material.id %}" onsubmit="return confirm('Видалити цей матеріал?')">{% csrf_token %}<button class="outline-link danger-outline" type="submit">Видалити матеріал</button></form>{% endif %}{% endif %}
   </form>
 </section>
 <div class="preview-modal" id="preview-modal" hidden>
@@ -23,7 +24,6 @@
   <article class="preview-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="full-preview-title">
     <button class="preview-modal-close" type="button" data-close-preview aria-label="Закрити попередній перегляд">×</button>
     <div class="preview-modal-image"><img id="full-preview-image" alt=""></div>
-    <span class="eyebrow" id="full-preview-type">НОВИНА</span>
     <h2 id="full-preview-title">Заголовок матеріалу</h2>
     <p class="article-meta" id="full-preview-meta">Без теми</p>
     <p class="preview-modal-excerpt" id="full-preview-excerpt"></p>
@@ -39,13 +39,11 @@
     const title = document.getElementById("preview-title");
     const excerpt = document.getElementById("preview-excerpt");
     const category = document.getElementById("preview-category");
-    const type = document.getElementById("preview-type");
     const image = document.getElementById("preview-image");
     const body = field("body");
     const previewCard = document.getElementById("preview-card");
     const modal = document.getElementById("preview-modal");
     const fullImage = document.getElementById("full-preview-image");
-    const fullType = document.getElementById("full-preview-type");
     const fullTitle = document.getElementById("full-preview-title");
     const fullMeta = document.getElementById("full-preview-meta");
     const fullExcerpt = document.getElementById("full-preview-excerpt");
@@ -55,11 +53,8 @@
       excerpt.textContent = text("excerpt", "Короткий опис матеріалу");
       const selectedCategory = field("category")?.selectedOptions[0];
       category.textContent = selectedCategory?.textContent || "Без теми";
-      const selectedType = field("material_type")?.selectedOptions[0];
-      type.textContent = selectedType?.textContent || "Новина";
       fullTitle.textContent = title.textContent;
       fullMeta.textContent = category.textContent;
-      fullType.textContent = type.textContent.toUpperCase();
       fullExcerpt.textContent = excerpt.textContent;
       fullBody.textContent = body?.value || "Текст матеріалу";
       fullImage.src = image.src;

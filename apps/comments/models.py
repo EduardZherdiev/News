@@ -6,3 +6,7 @@ class Comment(models.Model):
  class Meta: ordering=["created_at"]
  @property
  def author_label(self): return self.user.username if self.user else "Користувач видалений"
+ @property
+ def moderation_reason(self):
+  if self.status=="deleted": return "Коментар видалено користувачем."
+  return self.violations.order_by("-created_at").values_list("description",flat=True).first() or self.moderation_actions.filter(source="automatic").order_by("-created_at").values_list("reason",flat=True).first() or ("Коментар приховано до завершення автоматичної перевірки." if self.status in {"hidden","rejected"} else "")

@@ -1,8 +1,8 @@
 from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
-from .models import SiteRule,SanctionPolicy,ModerationRule,ModerationResult,ModerationResultRule,Violation,ModerationAction,Ban
-from .rules import normalize_text,normalized_hash,matches
+from .models import SiteRule,SanctionPolicy,ModerationRule,ModerationResult,ModerationResultRule,Violation,ModerationAction,Ban,MaterialBan
+from .rules import DEFAULT_PROHIBITED_WORDS,normalize_text,normalized_hash,matches
 DEFAULT_SITE_RULE_BODY = """Наші правила потрібні, щоб міський портал залишався безпечним і корисним.
 
 1. Повага до людей
@@ -44,6 +44,18 @@ def get_site_rule():
 def update_site_rule(body,title="Правила сайту",user=None):
  with transaction.atomic():
   r=get_site_rule(); r.body=body.strip(); r.title=title.strip() or "Правила сайту"; r.created_by=user; r.published_at=timezone.now(); r.save(); return r
+def ensure_default_moderation_rules():
+ policies={}
+ for severity,action,name in [("medium","hide_comment","Автоматично: приховати типові порушення"),("high","reject_comment","Автоматично: відхилити небезпечний вміст")]:
+  policies[severity]=SanctionPolicy.objects.get_or_create(name=name,defaults={"severity":severity,"threshold":1,"action_type":action,"decision_mode":"automatic"})[0]
+ for word in DEFAULT_PROHIBITED_WORDS:
+  rule,_=ModerationRule.objects.get_or_create(name=f"Автоматично: заборонене слово — {word}",defaults={"rule_type":"prohibited_word","pattern":word,"severity":"high","priority":10,"description":f"Заборонене слово або вислів: «{word}».","sanction_policy":policies["high"]})
+  if rule.sanction_policy_id is None: rule.sanction_policy=policies["high"]; rule.save(update_fields=["sanction_policy","updated_at"])
+ defaults=[("Автоматично: повторювані символи","repeated_character","medium","Три або більше однакових символів поспіль."),("Автоматично: повторний коментар","duplicate","medium","Повторення вже опублікованого коментаря."),("Автоматично: часті коментарі","rate_limit","medium","Три коментарі одного користувача за короткий проміжок часу.")]
+ for name,rule_type,severity,description in defaults:
+  rule,_=ModerationRule.objects.get_or_create(name=name,defaults={"rule_type":rule_type,"severity":severity,"priority":20,"description":description,"sanction_policy":policies[severity]})
+  if rule.sanction_policy_id is None: rule.sanction_policy=policies[severity]; rule.save(update_fields=["sanction_policy","updated_at"])
+ return ModerationRule.objects.filter(is_active=True)
 class SanctionPolicyService:
  @staticmethod
  def policy_for(severity): return SanctionPolicy.objects.filter(severity=severity,is_active=True).order_by("threshold").first()
@@ -75,20 +87,43 @@ def create_ban(*,user,reason,source="administrator",ends_at=None,violation=None,
  except Exception:
   return Ban.objects.filter(user=user,status="active").first()
 def revoke_ban(ban,by=None): ban.status="revoked"; ban.revoked_at=timezone.now(); ban.revoked_by=by; ban.save(update_fields=["status","revoked_at","revoked_by"]); return ban
+def ban_material(material,reason,by=None,source="administrator"):
+ reason=(reason or "").strip() or "Матеріал заблоковано адміністратором."
+ with transaction.atomic():
+  active=MaterialBan.objects.filter(material=material,status="active").first()
+  if active: return active
+  ban=MaterialBan.objects.create(material=material,reason=reason,source=source,previous_status=material.status,created_by=by)
+  material.status="archived"; material.save(update_fields=["status","updated_at"])
+  return ban
+def restore_material(material,by=None):
+ with transaction.atomic():
+  ban=MaterialBan.objects.filter(material=material,status="active").order_by("-started_at").first()
+  if not ban: return material
+  ban.status="revoked"; ban.revoked_at=timezone.now(); ban.revoked_by=by; ban.save(update_fields=["status","revoked_at","revoked_by"])
+  material.status=ban.previous_status if ban.previous_status in dict(material.STATUSES) else "published"; material._skip_auto_moderation=True; material.save(update_fields=["status","updated_at"])
+  return material
 def moderate_comment(comment):
- text=normalize_text(comment.body); rules=list(ModerationRule.objects.filter(is_active=True).order_by("priority","pk")); matched=[r for r in rules if matches(r,comment.body,comment)]
+ text=normalize_text(comment.body); rules=list(ensure_default_moderation_rules().order_by("priority","pk")); matched=[r for r in rules if matches(r,comment.body,comment)]
  severity=max((r.severity for r in matched),key={"low":1,"medium":2,"high":3,"critical":4}.get,default=None)
- decision="published" if not matched else ("pending" if severity=="critical" and any((r.sanction_policy and r.sanction_policy.decision_mode=="manual_review") for r in matched) else "hidden" if severity=="medium" else "rejected" if severity in ("high","critical") else "published")
+ decision="published" if not matched else "rejected" if severity in ("high","critical") else "hidden"
  result=ModerationResult.objects.create(comment=comment,decision=decision,normalized_hash=normalized_hash(comment.body),severity=severity,source="automatic")
  for rule in matched:
   ModerationResultRule.objects.create(moderation_result=result,moderation_rule=rule,match_details={"pattern":rule.pattern})
   violation,_=Violation.objects.get_or_create(comment=comment,violation_type=rule.rule_type,source="automatic",defaults={"user":comment.user,"description":rule.description or f"Спрацювало правило: {rule.name}","severity":rule.severity})
   SanctionPolicyService.apply(comment,violation,rule)
  comment.status=decision; comment.save(update_fields=["status"]); return comment
+def moderate_material(material):
+ text="\n".join((material.title,material.excerpt,material.body)); rules=list(ensure_default_moderation_rules().order_by("priority","pk")); matched=[r for r in rules if r.rule_type in {"prohibited_word","regex","repeated_character"} and matches(r,text)]
+ if not matched: return None
+ reasons=" ".join(dict.fromkeys(r.description or r.name for r in matched))
+ return ban_material(material,f"Автоматичне блокування: {reasons}",source="automatic")
 class ModerationService:
  def moderate(self,comment):
   if comment.moderation_locked: return comment
   return moderate_comment(comment)
  @staticmethod
  def manual_decision(comment,decision,user,reason=""):
-  comment.status=decision; comment.moderation_locked=True; comment.save(update_fields=["status","moderation_locked"]); return ModerationAction.objects.create(user=comment.user,comment=comment,action_type="restore_comment" if decision=="published" else "hide_comment",source="administrator",reason=reason,created_by=user,idempotency_key=f"manual:{comment.pk}:{timezone.now().timestamp()}")
+  comment.status=decision; comment.moderation_locked=True
+  if decision=="published": comment.deleted_at=None
+  comment.save(update_fields=["status","moderation_locked","deleted_at"])
+  return ModerationAction.objects.create(user=comment.user,comment=comment,action_type="restore_comment" if decision=="published" else "hide_comment",source="administrator",reason=reason,created_by=user,idempotency_key=f"manual:{comment.pk}:{timezone.now().timestamp()}")

@@ -9,4 +9,4 @@ def create_comment(*,user,material,body):
    from apps.moderation.services import ModerationService
    return ModerationService().moderate(comment)
   except Exception:
-   comment.status="published"; comment.save(update_fields=["status"]); return comment
+   comment.status="hidden"; comment.save(update_fields=["status"]); return comment

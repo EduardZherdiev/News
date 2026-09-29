@@ -8,6 +8,9 @@ from .forms import MaterialForm
 from .search import SearchService
 from apps.recommendations.services import ViewHistoryService,RecommendationService
 from apps.saved.models import SavedMaterial
+from apps.moderation.models import MaterialBan
+from apps.moderation.services import ban_material,restore_material
+from django.utils import timezone
 
 def _saved_ids(request):
  if not request.user.is_authenticated: return set()
@@ -48,18 +51,24 @@ def search(request):
  qs=MaterialQueryService.sorted(SearchService.search(q,request.user),request.GET.get("sort"))
  return render(request,"materials/list.html",{"materials":Paginator(qs,9).get_page(request.GET.get("page")),"title":title,"query":q,"categories":Category.objects.all(),"selected_sort":request.GET.get("sort",""),"saved_material_ids":_saved_ids(request)})
 def detail(request,slug):
- material=get_object_or_404(MaterialQueryService.accessible(request.user),slug=slug); increment_view_count(material)
+ qs=Material.objects.exclude(status="deleted") if request.user.is_staff else MaterialQueryService.accessible(request.user)
+ material=get_object_or_404(qs,slug=slug)
+ if material.status!="archived": increment_view_count(material)
  if request.user.is_authenticated: ViewHistoryService.record(request.user,material)
  is_saved=request.user.is_authenticated and material.saved_by.filter(user=request.user).exists()
- material.refresh_from_db(fields=["view_count"]); return render(request,"materials/detail.html",{"material":material,"is_saved":is_saved})
+ material.refresh_from_db(fields=["view_count"]); active_material_ban=MaterialBan.objects.filter(material=material,status="active").first()
+ return render(request,"materials/detail.html",{"material":material,"is_saved":is_saved,"active_material_ban":active_material_ban})
 
 def _editor_required(request):
  if not request.user.is_authenticated or not request.user.is_staff: raise PermissionDenied
+def _material_admin(user):
+ return user.is_superuser or user.has_perm("materials.delete_material") or user.groups.filter(name="Portal Administrators").exists()
 
 @login_required
 def editorial_index(request):
  _editor_required(request)
- qs=Material.objects.all() if request.user.is_superuser else Material.objects.filter(author=request.user)
+ qs=Material.objects.all() if _material_admin(request.user) else Material.objects.filter(author=request.user)
+ qs=qs.exclude(status="deleted")
  category=request.GET.get("category")
  material_type=request.GET.get("type")
  status=request.GET.get("status")
@@ -83,10 +92,25 @@ def editorial_create(request):
 @login_required
 def editorial_edit(request,material_id):
  _editor_required(request)
- qs=Material.objects.all() if request.user.is_superuser else Material.objects.filter(author=request.user)
+ qs=Material.objects.all() if _material_admin(request.user) else Material.objects.filter(author=request.user)
+ qs=qs.exclude(status="deleted")
  material=get_object_or_404(qs,pk=material_id)
+ if request.method=="POST" and request.POST.get("moderation_action"):
+  if request.POST.get("moderation_action")=="restore": restore_material(material,request.user)
+  else: ban_material(material,request.POST.get("moderation_reason"),request.user)
+  return redirect("materials:editorial-edit",material_id=material.id)
  form=MaterialForm(request.POST or None,request.FILES or None,instance=material)
  if form.is_valid():
   material=form.save(commit=False); save_material(material); form.save_m2m()
   return redirect("materials:editorial")
- return render(request,"materials/editorial_form.html",{"form":form,"title":"Редагувати матеріал","material":material})
+ return render(request,"materials/editorial_form.html",{"form":form,"title":"Редагувати матеріал","material":material,"active_material_ban":MaterialBan.objects.filter(material=material,status="active").first(),"can_delete_material":material.author_id==request.user.id or _material_admin(request.user)})
+@login_required
+def editorial_delete(request,material_id):
+ _editor_required(request)
+ material=get_object_or_404(Material,pk=material_id)
+ if material.author_id!=request.user.id and not _material_admin(request.user): raise PermissionDenied
+ if request.method=="POST":
+  MaterialBan.objects.filter(material=material,status="active").update(status="revoked",revoked_at=timezone.now(),revoked_by=request.user)
+  material.saved_by.all().delete()
+  material.status="deleted"; material.save(update_fields=["status","updated_at"])
+ return redirect("materials:editorial")

@@ -1,8 +1,9 @@
 from django.contrib.auth.decorators import permission_required
 from django.shortcuts import get_object_or_404,redirect,render
 from apps.comments.models import Comment
-from apps.moderation.models import Violation
-from apps.moderation.services import ModerationService
+from apps.moderation.models import Violation,MaterialBan
+from apps.moderation.services import ModerationService,restore_material
+from apps.materials.models import Material
 from .services import StatisticsService
 @permission_required("moderation.view_violation",raise_exception=True)
 def index(request):
@@ -14,3 +15,13 @@ def comment_action(request,comment_id):
  comment=get_object_or_404(Comment,pk=comment_id)
  if request.method=="POST": ModerationService.manual_decision(comment,request.POST.get("decision","hidden"),request.user,request.POST.get("reason",""))
  return redirect("dashboard:index")
+@permission_required("moderation.view_violation",raise_exception=True)
+def moderation_queue(request):
+ comments=Comment.objects.filter(status__in=["hidden","rejected","deleted","pending"]).select_related("user","material").prefetch_related("violations","moderation_actions").order_by("-updated_at")
+ material_bans=MaterialBan.objects.filter(status="active").select_related("material","created_by").order_by("-started_at")
+ return render(request,"dashboard/moderation.html",{"comments":comments,"material_bans":material_bans})
+@permission_required("materials.change_material",raise_exception=True)
+def material_action(request,ban_id):
+ ban=get_object_or_404(MaterialBan,pk=ban_id,status="active")
+ if request.method=="POST": restore_material(ban.material,request.user)
+ return redirect("dashboard:moderation")

@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Модерація — Міські новини{% endblock %}
+{% block content %}
+<section class="dashboard-page moderation-queue-page">
+  <a class="back-link" href="{% url 'users:profile' %}">← До профілю</a>
+  <span class="eyebrow">АДМІНІСТРАТОР</span><h1>Модерація</h1>
+  <p class="dashboard-intro">Тут зібрані матеріали й коментарі, які система або адміністратор приховали. Їх можна швидко відновити.</p>
+  <section class="moderation-queue-section"><div class="section-heading"><div><span class="eyebrow">МАТЕРІАЛИ</span><h2>Заблоковані матеріали</h2></div><span class="queue-count">{{ material_bans|length }}</span></div>
+    <div class="moderation-queue-grid">{% for ban in material_bans %}<article class="moderation-queue-card"><div><span class="card-meta">{{ ban.started_at|date:'d.m.Y H:i' }}</span><h3>{{ ban.material.title }}</h3><p>{{ ban.reason }}</p><small>Заблокував: {{ ban.created_by.username|default:'система' }}</small></div><form method="post" action="{% url 'dashboard:material-restore' ban.id %}">{% csrf_token %}<button class="button" type="submit">Відновити</button></form></article>{% empty %}<p class="empty-state">Активних блокувань матеріалів немає.</p>{% endfor %}</div>
+  </section>
+  <section class="moderation-queue-section"><div class="section-heading"><div><span class="eyebrow">КОМЕНТАРІ</span><h2>Коментарі на перевірці</h2></div><span class="queue-count">{{ comments|length }}</span></div>
+    <div class="moderation-queue-grid">{% for comment in comments %}<article class="moderation-queue-card"><div><span class="card-meta">{{ comment.get_status_display }} · {{ comment.updated_at|date:'d.m.Y H:i' }}</span><h3>{{ comment.material.title }}</h3><p class="moderation-comment-body">{{ comment.body }}</p>{% if comment.moderation_reason %}<small class="moderation-reason">Причина: {{ comment.moderation_reason }}</small>{% endif %}<small>Автор: {{ comment.author_label }}</small></div><div class="moderation-queue-actions"><a class="outline-link" href="{% url 'materials:detail' comment.material.slug %}#comment-{{ comment.id }}">Переглянути</a>{% if comment.status != 'published' %}<form method="post" action="{% url 'dashboard:comment-action' comment.id %}">{% csrf_token %}<input type="hidden" name="decision" value="published"><button class="button" type="submit">Відновити</button></form>{% endif %}</div></article>{% empty %}<p class="empty-state">Коментарів на модерації немає.</p>{% endfor %}</div>
+  </section>
+</section>
+{% endblock %}

@@ -1,4 +1,5 @@
 from django.db.models import F
+from django.db import transaction
 from django.utils.text import slugify
 from django.utils import timezone
 from .models import Material
@@ -12,7 +13,9 @@ def save_material(material, **kwargs):
  for key,value in kwargs.items(): setattr(material,key,value)
  if not material.slug: material.slug=unique_slug(material.title,material)
  if material.status=="published" and not material.published_at: material.published_at=timezone.now()
- material.save(); return material
+ with transaction.atomic():
+  material.save()
+ return material
 class MaterialQueryService:
  SORTS={"published_at":"-published_at","oldest":"published_at","author":"author__username","title":"title","views":"-view_count","tag":"tags__name"}
  @classmethod

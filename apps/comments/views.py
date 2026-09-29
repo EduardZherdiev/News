@@ -19,7 +19,7 @@ def create(request,material_id):
    if request.headers.get("X-Requested-With")=="XMLHttpRequest": return JsonResponse({"detail":error.messages[0]},status=400)
    raise
   if request.headers.get("X-Requested-With")=="XMLHttpRequest":
-   return JsonResponse({"comment_id":comment.pk,"status":comment.status,"body":comment.body,"author":comment.author_label,"date":comment.updated_at.strftime("%d.%m.%Y %H:%M")},status=201)
+   return JsonResponse({"comment_id":comment.pk,"status":comment.status,"moderation_reason":comment.moderation_reason,"body":comment.body,"author":comment.author_label,"date":comment.updated_at.strftime("%d.%m.%Y %H:%M")},status=201)
  return redirect("materials:detail",slug=material.slug)
 @login_required
 def moderation_status(request,comment_id):
@@ -42,7 +42,7 @@ def edit(request,comment_id):
   from apps.moderation.services import ModerationService
   ModerationService().moderate(comment)
   if request.headers.get("X-Requested-With")=="XMLHttpRequest":
-   return JsonResponse({"body":comment.body,"status":comment.status,"date":comment.updated_at.strftime("%d.%m.%Y %H:%M")})
+   return JsonResponse({"body":comment.body,"status":comment.status,"moderation_reason":comment.moderation_reason,"date":comment.updated_at.strftime("%d.%m.%Y %H:%M")})
   return redirect("materials:detail",slug=comment.material.slug)
  return render(request,"comments/edit.html",{"comment":comment})
 
@@ -54,5 +54,5 @@ def delete(request,comment_id):
   comment.status="deleted"
   comment.deleted_at=timezone.now()
   comment.save(update_fields=["status","deleted_at","updated_at"])
-  if request.headers.get("X-Requested-With")=="XMLHttpRequest": return JsonResponse({"deleted":True})
+  if request.headers.get("X-Requested-With")=="XMLHttpRequest": return JsonResponse({"deleted":True,"status":comment.status,"moderation_reason":comment.moderation_reason,"date":comment.updated_at.strftime("%d.%m.%Y %H:%M")})
  return redirect("materials:detail",slug=comment.material.slug)

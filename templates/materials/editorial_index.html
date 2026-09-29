@@ -19,7 +19,7 @@
     </div>{% endif %}
   </form>
   <div class="editorial-cards">{% for material in materials %}{% if material.image %}<article class="editorial-card editorial-card-link" data-edit-url="{% url 'materials:editorial-edit' material.id %}" tabindex="0" role="link" aria-label="Редагувати: {{ material.title }}">
-    <div class="editorial-card-image"><img src="{{ material.image.url }}" alt="{{ material.title }}" loading="lazy"><span>{{ material.get_material_type_display }}</span></div>
+    <div class="editorial-card-image"><img src="{{ material.image.url }}" alt="{{ material.title }}" loading="lazy"></div>
     <div class="editorial-card-body"><div class="card-meta">{{ material.category.name|default:"Без теми" }} · {{ material.get_status_display }} · {{ material.updated_at|date:"d.m.Y" }}</div><h2>{{ material.title }}</h2><p>{{ material.excerpt|default:material.body|truncatewords:18 }}</p><a class="button editorial-edit-button" href="{% url 'materials:editorial-edit' material.id %}">Редагувати</a></div>
   </article>{% endif %}{% empty %}<div class="empty-state"><h3>Матеріалів не знайдено</h3><p>Змініть фільтри або створіть перший матеріал.</p></div>{% endfor %}</div>
   {% include "materials/_pagination.html" with page_obj=materials %}
