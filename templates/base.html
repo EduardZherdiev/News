@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/base.css' %}">
   <link rel="stylesheet" href="{% static 'css/theme.css' %}">
-  <style>:root{--background-color:{{ site_settings.background_color|default:'#f4f7fb' }};--text-color:{{ site_settings.text_color|default:'#172033' }};--accent-color:{{ site_settings.accent_color|default:'#ff6b4a' }};--primary-color:{{ site_settings.primary_color|default:'#172033' }};--base-font-size:{{ site_settings.base_font_size|default:16 }}px;--site-font:{{ site_settings.font_family_css|default:"'DM Sans', system-ui, sans-serif" }}}</style>
+  <style>:root{--background-color:{{ site_settings.background_color|default:'#f7f8fa' }};--text-color:{{ site_settings.text_color|default:'#1f2937' }};--accent-color:{{ site_settings.accent_color|default:'#ff6b4a' }};--primary-color:{{ site_settings.primary_color|default:'#172033' }};--base-font-size:{{ site_settings.base_font_size|default:16 }}px;--site-font:{{ site_settings.font_family_css|default:"'DM Sans', system-ui, sans-serif" }};--surface-color:color-mix(in srgb,var(--background-color) 91%,white);--border-color:color-mix(in srgb,var(--text-color) 13%,transparent);--muted-color:color-mix(in srgb,var(--text-color) 58%,var(--background-color))}</style>
 </head>
 <body>
   <header class="site-header">

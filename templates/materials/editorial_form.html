@@ -16,9 +16,20 @@
   <form class="editorial-form-modern" method="post" enctype="multipart/form-data">{% csrf_token %}
     {% for field in form %}<div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}{% if field.errors %}<small class="form-error">{{ field.errors|striptags }}</small>{% endif %}</div>{% endfor %}
     <div class="editorial-form-actions"><a class="outline-link" href="{% url 'materials:editorial' %}">Скасувати</a><button class="button" type="submit">Зберегти матеріал</button></div>
-    {% if material %}<section class="moderation-panel"><div><span class="eyebrow">МОДЕРАЦІЯ</span><h2>Стан матеріалу</h2><p>{% if active_material_ban %}Матеріал заблокований і не показується читачам.{% else %}Матеріал доступний для публікації або вже опублікований.{% endif %}</p></div>{% if not active_material_ban %}<label class="form-field">Причина блокування<textarea name="moderation_reason" rows="3" placeholder="Наприклад: порушення правил сайту"></textarea></label>{% endif %}<div class="editorial-form-actions">{% if active_material_ban %}<button class="button" name="moderation_action" value="restore" type="submit">Відновити матеріал</button>{% else %}<button class="button danger-button" name="moderation_action" value="ban" type="submit">Заблокувати матеріал</button>{% endif %}</div></section>{% if can_delete_material %}<form class="editorial-delete-form" method="post" action="{% url 'materials:editorial-delete' material.id %}" onsubmit="return confirm('Видалити цей матеріал?')">{% csrf_token %}<button class="outline-link danger-outline" type="submit">Видалити матеріал</button></form>{% endif %}{% endif %}
+    {% if material %}<section class="moderation-panel"><div><span class="eyebrow">МОДЕРАЦІЯ</span><h2>Стан матеріалу</h2><p>{% if material.status == 'deleted' %}Матеріал позначений як видалений і прихований від читачів.{% elif active_material_ban %}Матеріал заблокований і не показується читачам.{% else %}Матеріал доступний для публікації або вже опублікований.{% endif %}</p></div>{% if not active_material_ban and material.status != 'deleted' %}<label class="form-field">Причина блокування<textarea name="moderation_reason" rows="3" placeholder="Наприклад: порушення правил сайту"></textarea></label>{% endif %}<div class="editorial-form-actions">{% if active_material_ban %}<button class="button" name="moderation_action" value="restore" type="submit">Відновити матеріал</button>{% elif material.status != 'deleted' %}<button class="button danger-button" name="moderation_action" value="ban" type="submit">Заблокувати матеріал</button>{% endif %}</div></section>{% endif %}
   </form>
+  {% if material and can_delete_material %}{% if material.status == 'deleted' %}<form class="editorial-delete-form" method="post" action="{% url 'materials:editorial-permanent-delete' material.id %}" data-warning-title="Остаточно видалити матеріал?" data-warning-message="Відновлення буде неможливим.">{% csrf_token %}<button class="outline-link danger-outline" type="submit">Остаточно видалити матеріал</button></form>{% else %}<form class="editorial-delete-form" method="post" action="{% url 'materials:editorial-delete' material.id %}" data-warning-title="Позначити матеріал як видалений?" data-warning-message="Матеріал буде прихований від читачів, але залишиться в редакції зі статусом «Видалено».">{% csrf_token %}<button class="outline-link danger-outline" type="submit">Видалити матеріал</button></form>{% endif %}{% endif %}
 </section>
+<div class="editorial-warning-modal" id="status-warning-modal" hidden>
+  <div class="editorial-warning-backdrop" data-close-warning></div>
+  <section class="editorial-warning-dialog" role="dialog" aria-modal="true" aria-labelledby="warning-title" aria-describedby="warning-message">
+    <button class="editorial-warning-close" type="button" data-close-warning aria-label="Скасувати дію">×</button>
+    <span class="eyebrow">ПІДТВЕРДЖЕННЯ ДІЇ</span>
+    <h2 id="warning-title">Позначити матеріал як видалений?</h2>
+    <p id="warning-message">Матеріал буде прихований від читачів, але залишиться в редакції зі статусом «Видалено».</p>
+    <div class="editorial-warning-actions"><button class="outline-link" type="button" data-close-warning>Скасувати</button><button class="button danger-button" type="button" data-confirm-warning>Підтвердити</button></div>
+  </section>
+</div>
 <div class="preview-modal" id="preview-modal" hidden>
   <div class="preview-modal-backdrop" data-close-preview></div>
   <article class="preview-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="full-preview-title">
@@ -41,6 +52,7 @@
     const category = document.getElementById("preview-category");
     const image = document.getElementById("preview-image");
     const body = field("body");
+    const statusField = field("status");
     const previewCard = document.getElementById("preview-card");
     const modal = document.getElementById("preview-modal");
     const fullImage = document.getElementById("full-preview-image");
@@ -48,6 +60,13 @@
     const fullMeta = document.getElementById("full-preview-meta");
     const fullExcerpt = document.getElementById("full-preview-excerpt");
     const fullBody = document.getElementById("full-preview-body");
+    const warningModal = document.getElementById("status-warning-modal");
+    const warningTitle = document.getElementById("warning-title");
+    const warningMessage = document.getElementById("warning-message");
+    const warningConfirm = warningModal?.querySelector("[data-confirm-warning]");
+    let previousStatus = statusField?.value || "";
+    let pendingAction = null;
+    let restoreStatusOnClose = false;
     function update() {
       title.textContent = text("title", "Заголовок матеріалу");
       excerpt.textContent = text("excerpt", "Короткий опис матеріалу");
@@ -63,6 +82,61 @@
     }
     form.querySelectorAll("input, textarea, select").forEach(input => input.addEventListener("input", update));
     form.querySelectorAll("select").forEach(input => input.addEventListener("change", update));
+    function openWarning(options) {
+      if (!warningModal) return;
+      warningTitle.textContent = options.title;
+      warningMessage.textContent = options.message;
+      pendingAction = options.action;
+      restoreStatusOnClose = Boolean(options.restoreStatus);
+      warningModal.hidden = false;
+      document.body.classList.add("warning-open");
+      warningConfirm?.focus();
+    }
+    function closeWarning(cancelled = true) {
+      if (!warningModal) return;
+      if (cancelled && restoreStatusOnClose && statusField) {
+        statusField.value = previousStatus;
+        update();
+      }
+      warningModal.hidden = true;
+      document.body.classList.remove("warning-open");
+      pendingAction = null;
+      restoreStatusOnClose = false;
+    }
+    warningModal?.querySelectorAll("[data-close-warning]").forEach(button => button.addEventListener("click", () => closeWarning()));
+    warningConfirm?.addEventListener("click", () => {
+      const action = pendingAction;
+      closeWarning(false);
+      action?.();
+    });
+    statusField?.addEventListener("change", function () {
+      if (this.value === "deleted" && previousStatus !== "deleted") {
+        openWarning({
+          title: "Позначити матеріал як видалений?",
+          message: "Матеріал буде прихований від читачів, але залишиться в редакції зі статусом «Видалено».",
+          restoreStatus: true,
+          action: () => { form.dataset.statusDeleteConfirmed = "1"; form.requestSubmit(); },
+        });
+      } else {
+        previousStatus = this.value;
+      }
+    });
+    form.addEventListener("submit", function (event) {
+      if (statusField?.value === "deleted" && form.dataset.statusDeleteConfirmed !== "1") {
+        event.preventDefault();
+        openWarning({
+          title: "Позначити матеріал як видалений?",
+          message: "Матеріал буде прихований від читачів, але залишиться в редакції зі статусом «Видалено».",
+          restoreStatus: true,
+          action: () => { form.dataset.statusDeleteConfirmed = "1"; form.requestSubmit(); },
+        });
+      }
+    });
+    document.querySelectorAll(".editorial-delete-form").forEach(deleteForm => deleteForm.addEventListener("submit", function (event) {
+      if (deleteForm.dataset.warningConfirmed === "1") return;
+      event.preventDefault();
+      openWarning({ title: deleteForm.dataset.warningTitle, message: deleteForm.dataset.warningMessage, action: () => { deleteForm.dataset.warningConfirmed = "1"; deleteForm.submit(); } });
+    }));
     field("image")?.addEventListener("change", function () {
       const file = this.files && this.files[0];
       if (file) image.src = URL.createObjectURL(file);
@@ -76,7 +150,11 @@
       if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openPreview(); }
     });
     modal.querySelectorAll("[data-close-preview]").forEach(button => button.addEventListener("click", closePreview));
-    document.addEventListener("keydown", event => { if (event.key === "Escape" && !modal.hidden) closePreview(); });
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape") return;
+      if (warningModal && !warningModal.hidden) closeWarning();
+      else if (!modal.hidden) closePreview();
+    });
   })();
 </script>
 {% endblock %}

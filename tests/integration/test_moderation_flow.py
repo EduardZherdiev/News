@@ -35,9 +35,16 @@ def test_published_material_with_repeated_symbols_is_archived():
  assert MaterialBan.objects.filter(material=m,status="active",source="automatic").exists()
 @pytest.mark.django_db
 def test_only_author_or_administrator_can_delete_material():
- author=user(username="material-author",is_staff=True); outsider=user(username="material-outsider",is_staff=True); m=material(slug="deletable-material",author=author)
+ author=user(username="material-author",is_staff=True); outsider=user(username="material-outsider",is_staff=True); m=material(slug="deletable-material",author=author); comment=create_comment(user=author,material=m,body="Коментар для видалення")
  client=Client(); client.force_login(outsider)
  response=client.post(reverse("materials:editorial-delete",args=[m.id])); assert response.status_code==403
  client.force_login(author); response=client.post(reverse("materials:editorial-delete",args=[m.id]))
- m.refresh_from_db()
- assert response.status_code==302 and m.status=="deleted"
+ m.refresh_from_db(); assert response.status_code==302 and m.status=="deleted"
+ response=client.post(reverse("materials:editorial-permanent-delete",args=[m.id]))
+ assert response.status_code==302 and not type(m).objects.filter(pk=m.pk).exists() and not type(comment).objects.filter(pk=comment.pk).exists()
+@pytest.mark.django_db
+def test_moderation_queue_has_separate_tabs():
+ admin=user(username="queue-admin",is_staff=True,is_superuser=True)
+ client=Client(); client.force_login(admin)
+ response=client.get(reverse("dashboard:moderation"),{"tab":"comments"})
+ assert response.status_code==200 and b"data-moderation-tab=\"materials\"" in response.content and b"data-moderation-tab=\"comments\"" in response.content

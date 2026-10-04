@@ -9,7 +9,7 @@ from apps.users.permissions import active_ban_for
 from .models import SavedMaterial
 from .services import save_material_for_user,remove_saved
 @login_required
-def saved_list(request): return render(request,"saved/list.html",{"saved":SavedMaterial.objects.filter(user=request.user).select_related("material__category")})
+def saved_list(request): return render(request,"saved/list.html",{"saved":SavedMaterial.objects.filter(user=request.user,material__status="published").select_related("material__category")})
 
 def _savable_material(request, pk):
  return get_object_or_404(Material.objects.filter(status="published").filter(Q(access_level="public") | Q(access_level="authenticated")),pk=pk)

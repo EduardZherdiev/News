@@ -2,7 +2,7 @@ from django.contrib.auth.decorators import user_passes_test
 from django.shortcuts import redirect, render
 
 from .forms import SiteSettingsForm
-from .services import get_settings, update_settings
+from .services import THEME_PRESETS, get_settings, update_settings
 
 
 def staff_required(user):
@@ -16,4 +16,4 @@ def site_settings(request):
     if request.method == "POST" and form.is_valid():
         update_settings(request.user, **form.cleaned_data)
         return redirect("settings_app:site-settings")
-    return render(request, "settings_app/site_settings.html", {"form": form})
+    return render(request, "settings_app/site_settings.html", {"form": form, "theme_presets": THEME_PRESETS})

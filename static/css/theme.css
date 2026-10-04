@@ -1,1 +1,1 @@
-:root{--background-color:#f7f8fa;--text-color:#1f2937;--accent-color:#ff6b4a;--primary-color:#172033;--base-font-size:16px;--site-font:'DM Sans',system-ui,sans-serif}
+:root{--background-color:#f7f8fa;--text-color:#1f2937;--accent-color:#ff6b4a;--primary-color:#172033;--base-font-size:16px;--site-font:'DM Sans',system-ui,sans-serif;--surface-color:color-mix(in srgb,var(--background-color) 91%,white);--border-color:color-mix(in srgb,var(--text-color) 13%,transparent);--muted-color:color-mix(in srgb,var(--text-color) 58%,var(--background-color))}

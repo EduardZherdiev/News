@@ -2,6 +2,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404,redirect,render
 from django.core.exceptions import PermissionDenied
+from django.db.models import Q
 from .models import Material,Category,Tag
 from .services import MaterialQueryService,increment_view_count,save_material
 from .forms import MaterialForm
@@ -10,6 +11,9 @@ from apps.recommendations.services import ViewHistoryService,RecommendationServi
 from apps.saved.models import SavedMaterial
 from apps.moderation.models import MaterialBan
 from apps.moderation.services import ban_material,restore_material
+from apps.comments.models import Comment
+from apps.moderation.models import ModerationAction,ModerationResult,Violation
+from django.db import transaction
 from django.utils import timezone
 
 def _saved_ids(request):
@@ -31,7 +35,7 @@ def material_list(request,material_type=None):
   qs=qs.filter(material_type=selected_type)
  query=request.GET.get("q","").strip()
  if query:
-  qs=qs.filter(title__icontains=query)
+  qs=qs.filter(Q(title__icontains=query)|Q(excerpt__icontains=query))
  page=Paginator(MaterialQueryService.sorted(qs,request.GET.get("sort")),9).get_page(request.GET.get("page"))
  return render(request,"materials/list.html",{"materials":page,"title":"Новини" if material_type=="news" else "Статті" if material_type=="article" else "Матеріали","categories":Category.objects.all(),"selected_category":category,"selected_type":selected_type,"selected_sort":request.GET.get("sort",""),"saved_material_ids":_saved_ids(request)})
 def category_list(request,slug):
@@ -68,15 +72,14 @@ def _material_admin(user):
 def editorial_index(request):
  _editor_required(request)
  qs=Material.objects.all() if _material_admin(request.user) else Material.objects.filter(author=request.user)
- qs=qs.exclude(status="deleted")
  category=request.GET.get("category")
  material_type=request.GET.get("type")
  status=request.GET.get("status")
  query=request.GET.get("q","").strip()
  if category: qs=qs.filter(category__slug=category)
  if material_type: qs=qs.filter(material_type=material_type)
- if status: qs=qs.filter(status=status)
- if query: qs=qs.filter(title__icontains=query)
+ if status in {"draft","published","archived","deleted"}: qs=qs.filter(status=status)
+ if query: qs=qs.filter(Q(title__icontains=query)|Q(excerpt__icontains=query))
  qs=MaterialQueryService.sorted(qs,request.GET.get("sort"))
  return render(request,"materials/editorial_index.html",{"materials":Paginator(qs,9).get_page(request.GET.get("page")),"categories":Category.objects.all(),"selected_category":category,"selected_type":material_type,"selected_status":status,"selected_sort":request.GET.get("sort",""),"query":query})
 
@@ -93,7 +96,6 @@ def editorial_create(request):
 def editorial_edit(request,material_id):
  _editor_required(request)
  qs=Material.objects.all() if _material_admin(request.user) else Material.objects.filter(author=request.user)
- qs=qs.exclude(status="deleted")
  material=get_object_or_404(qs,pk=material_id)
  if request.method=="POST" and request.POST.get("moderation_action"):
   if request.POST.get("moderation_action")=="restore": restore_material(material,request.user)
@@ -104,6 +106,13 @@ def editorial_edit(request,material_id):
   material=form.save(commit=False); save_material(material); form.save_m2m()
   return redirect("materials:editorial")
  return render(request,"materials/editorial_form.html",{"form":form,"title":"Редагувати матеріал","material":material,"active_material_ban":MaterialBan.objects.filter(material=material,status="active").first(),"can_delete_material":material.author_id==request.user.id or _material_admin(request.user)})
+def _hard_delete_material(material):
+ comments=Comment.objects.filter(material=material)
+ ModerationResult.objects.filter(comment__in=comments).delete()
+ Violation.objects.filter(comment__in=comments).delete()
+ ModerationAction.objects.filter(comment__in=comments).update(comment=None)
+ comments.delete()
+ material.delete()
 @login_required
 def editorial_delete(request,material_id):
  _editor_required(request)
@@ -111,6 +120,13 @@ def editorial_delete(request,material_id):
  if material.author_id!=request.user.id and not _material_admin(request.user): raise PermissionDenied
  if request.method=="POST":
   MaterialBan.objects.filter(material=material,status="active").update(status="revoked",revoked_at=timezone.now(),revoked_by=request.user)
-  material.saved_by.all().delete()
   material.status="deleted"; material.save(update_fields=["status","updated_at"])
+ return redirect("materials:editorial-edit",material_id=material.id)
+@login_required
+def editorial_permanent_delete(request,material_id):
+ _editor_required(request)
+ material=get_object_or_404(Material,pk=material_id,status="deleted")
+ if material.author_id!=request.user.id and not _material_admin(request.user): raise PermissionDenied
+ if request.method=="POST":
+  with transaction.atomic(): _hard_delete_material(material)
  return redirect("materials:editorial")

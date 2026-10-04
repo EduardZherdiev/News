@@ -85,6 +85,33 @@ document.addEventListener("DOMContentLoaded", function () {
     if (font) preview.style.setProperty("--preview-font", fonts[font.value] || fonts.dm_sans);
     if (size) preview.style.setProperty("--preview-size", size.value + "px");
   }
+  const presetData = document.getElementById("theme-presets-data");
+  const themePresets = presetData ? JSON.parse(presetData.textContent) : {};
+  function applyThemePreset(name) {
+    const preset = themePresets[name];
+    if (!preset) return;
+    ["background_color", "text_color", "accent_color", "primary_color"].forEach(function (fieldName) {
+      const field = document.querySelector('[data-color-text][name="' + fieldName + '"]');
+      if (field && preset[fieldName]) {
+        field.value = preset[fieldName];
+        field.dispatchEvent(new Event("input", {bubbles: true}));
+      }
+    });
+    ["font_family", "base_font_size"].forEach(function (fieldName) {
+      const field = document.querySelector('[name="' + fieldName + '"]');
+      if (field && preset[fieldName] !== undefined) {
+        field.value = preset[fieldName];
+        field.dispatchEvent(new Event("change", {bubbles: true}));
+      }
+    });
+    document.querySelectorAll("[data-theme-preset-card]").forEach(function (card) {
+      card.classList.toggle("is-selected", card.dataset.themePresetCard === name);
+    });
+    updateSitePreview();
+  }
+  document.querySelectorAll("[data-theme-preset]").forEach(function (button) {
+    button.addEventListener("click", function () { applyThemePreset(button.dataset.themePreset); });
+  });
   document.querySelectorAll('[name="font_family"], [name="base_font_size"]').forEach(function (field) { field.addEventListener("input", updateSitePreview); field.addEventListener("change", updateSitePreview); });
   updateSitePreview();
 });

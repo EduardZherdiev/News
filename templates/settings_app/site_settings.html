@@ -7,6 +7,20 @@
   <div class="settings-layout">
     <section class="profile-card settings-card">
       <p class="form-note">Зміни застосовуються до всіх сторінок сайту.</p>
+      <section class="theme-presets" aria-labelledby="theme-presets-title">
+        <div class="theme-presets-heading"><div><span class="eyebrow">ШВИДКИЙ ВИБІР</span><h2 id="theme-presets-title">Стандартні теми</h2></div><small>Кольори можна змінити вручну нижче.</small></div>
+        <div class="theme-preset-grid">
+          {% for key, preset in theme_presets.items %}
+            <article class="theme-preset-card" data-theme-preset-card="{{ key }}">
+              <div class="theme-preset-swatches" aria-label="Кольори пресету {{ preset.label }}"><span style="background:{{ preset.background_color }}"></span><span style="background:{{ preset.text_color }}"></span><span style="background:{{ preset.accent_color }}"></span><span style="background:{{ preset.primary_color }}"></span></div>
+              <strong>{{ preset.label }}</strong><small>{{ preset.description }}</small>
+              <button class="outline-link" type="button" data-theme-preset="{{ key }}">Вибрати тему</button>
+            </article>
+          {% endfor %}
+        </div>
+        <div class="theme-preset-reset"><span>Скинути всі поля до стандартного пресету:</span><button class="outline-link" type="button" data-theme-preset="light">Світла за замовчуванням</button><button class="outline-link" type="button" data-theme-preset="dark">Темна за замовчуванням</button></div>
+        <small class="field-help">Вибір заповнює форму і прев’ю. Щоб зберегти його для сайту, натисніть «Зберегти налаштування».</small>
+      </section>
       <form method="post" class="profile-form settings-form">{% csrf_token %}
         {% for field in form %}
           {% if field.name == 'background_color' or field.name == 'text_color' or field.name == 'accent_color' or field.name == 'primary_color' %}
@@ -37,8 +51,10 @@
           <p>Так виглядатиме текст і картка матеріалу після застосування налаштувань.</p>
           <div class="site-preview-card" style="border-color:var(--preview-accent)"><span style="background:var(--preview-accent)"></span><div><strong>Картка матеріалу</strong><small>Короткий опис новини</small></div></div>
         </div>
+        <div class="site-preview-footer" style="background:var(--preview-primary);"><strong>Міські новини</strong><small>Підвал сайту</small></div>
       </div>
     </section>
   </div>
 </section>
+{{ theme_presets|json_script:"theme-presets-data" }}
 {% endblock %}
