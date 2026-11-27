@@ -91,10 +91,11 @@ class Command(BaseCommand):
         ]
         for username, password, is_staff, is_superuser in credentials:
             user, created = User.objects.get_or_create(username=username, defaults={"email": f"{username}@example.local"})
-            user.is_staff = is_staff
-            user.is_superuser = is_superuser
-            user.set_password(password)
-            user.save()
+            if created:
+                user.is_staff = is_staff
+                user.is_superuser = is_superuser
+                user.set_password(password)
+                user.save(update_fields=["is_staff", "is_superuser", "password"])
         editor = User.objects.get(username="editor")
         Material.objects.filter(author__isnull=True).update(author=editor)
         rule, _ = SiteRule.objects.get_or_create(singleton_key="default")
