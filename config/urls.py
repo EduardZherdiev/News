@@ -13,6 +13,6 @@ urlpatterns = [
     path("api/", include("apps.saved.api.urls")), path("api/", include("apps.comments.api.urls")),
     path("api/", include("apps.recommendations.api.urls")), path("api/", include("apps.moderation.api.urls")),
 ]
-if settings.DEBUG: urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 handler404 = "apps.core.errors.not_found"
 handler403 = "apps.core.errors.permission_denied"
