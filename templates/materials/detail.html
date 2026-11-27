@@ -2,8 +2,8 @@
 {% block title %}{{ material.title }} — Міські новини{% endblock %}
 {% block content %}
 <article class="article-page">
-  <div class="article-visual{% if not material.image %} article-visual-empty{% endif %}">
-    {% if material.image %}<div class="article-image"><img src="{{ material.image.url }}" alt="{{ material.title }}"></div>{% endif %}
+  <div class="article-visual{% if not material.image_url and not material.image %} article-visual-empty{% endif %}">
+    {% if material.image_url %}<div class="article-image"><img src="{{ material.image_url }}" alt="{{ material.title }}"></div>{% elif material.image %}<div class="article-image"><img src="{{ material.image.url }}" alt="{{ material.title }}"></div>{% endif %}
     {% if user.is_authenticated %}<form class="save-toggle-form article-save-toggle" data-save-toggle method="post" action="{% url 'saved:toggle' material.id %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="save-star{% if is_saved %} is-saved{% endif %}" type="submit" aria-label="{% if is_saved %}Видалити зі збережених{% else %}Зберегти матеріал{% endif %}" aria-pressed="{% if is_saved %}true{% else %}false{% endif %}"><span data-save-star aria-hidden="true">{% if is_saved %}★{% else %}☆{% endif %}</span></button></form>{% endif %}
   </div>
   <span class="eyebrow">{{ material.get_material_type_display|upper }}</span>

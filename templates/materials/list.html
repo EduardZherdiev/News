@@ -19,10 +19,10 @@
     </div>{% endif %}
   </form>{% endif %}
   <section class="cards">
-    {% for material in materials %}{% if material.image %}
+    {% for material in materials %}{% if material.image_url or material.image %}
       <article class="card" onclick="window.location.href='{% url 'materials:detail' material.slug %}'" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();window.location.href='{% url 'materials:detail' material.slug %}'}" tabindex="0" role="link" aria-label="Відкрити: {{ material.title }}">
         <div class="card-image">
-          <img src="{{ material.image.url }}" alt="{{ material.title }}" loading="lazy">
+          {% if material.image_url %}<img src="{{ material.image_url }}" alt="{{ material.title }}" loading="lazy">{% else %}<img src="{{ material.image.url }}" alt="{{ material.title }}" loading="lazy">{% endif %}
           {% if user.is_authenticated %}<form class="save-toggle-form" data-save-toggle method="post" action="{% url 'saved:toggle' material.id %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="save-star{% if material.id in saved_material_ids %} is-saved{% endif %}" type="submit" aria-label="{% if material.id in saved_material_ids %}Видалити зі збережених{% else %}Зберегти матеріал{% endif %}" aria-pressed="{% if material.id in saved_material_ids %}true{% else %}false{% endif %}"><span data-save-star aria-hidden="true">{% if material.id in saved_material_ids %}★{% else %}☆{% endif %}</span></button></form>{% endif %}
         </div>
         <div class="card-body"><div class="card-meta">{{ material.category.name|default:'Без теми' }} <span>·</span> {{ material.published_at|date:'d.m.Y' }} <span>·</span> {{ material.view_count }} переглядів</div><h3>{{ material.title }}</h3><small class="material-author">Автор: {{ material.author.username|default:'Редакція' }}</small><p>{{ material.excerpt|default:material.body|truncatewords:24 }}</p><span class="read-more">Читати далі <span>↗</span></span></div>

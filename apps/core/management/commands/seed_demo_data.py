@@ -2,8 +2,6 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 from django.utils.text import slugify
 from django.contrib.auth import get_user_model
-from django.core.files import File
-from pathlib import Path
 
 from apps.materials.models import Category, Material, Tag
 from apps.moderation.services import DEFAULT_SITE_RULE_BODY
@@ -50,6 +48,14 @@ class Command(BaseCommand):
             ("У місті стартує весняне прибирання", "Волонтери та комунальні служби долучаться до спільної акції.", "news", "news"),
             ("Новий простір для навчання відкрили в громаді", "Школярі та дорослі отримали доступ до сучасної освітньої зони.", "article", "news"),
         ]
+        image_urls = [
+            "https://images.unsplash.com/photo-1495020689067-958852a7765e?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80",
+            "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1200&q=80",
+        ]
         for title, excerpt, material_type, category_slug in items:
             body = "\n\n".join([
                 excerpt,
@@ -70,18 +76,13 @@ class Command(BaseCommand):
                     "published_at": timezone.now(),
                 },
             )
-            if not material.image:
-                image_name = ["News.jpg", "news-1.jpg", "news-3.jpg"][material.pk % 3]
-                image_path = Path("static/images") / image_name
-                if image_path.exists():
-                    with image_path.open("rb") as image_file:
-                        material.image.save(image_name, File(image_file), save=True)
             material.category = categories[category_slug]
             material.body = body
             material.excerpt = excerpt
+            material.image_url = image_urls[material.pk % len(image_urls)]
             material.status = "published"
             material.published_at = material.published_at or timezone.now()
-            material.save(update_fields=["category", "status", "published_at", "body", "excerpt"])
+            material.save(update_fields=["category", "status", "published_at", "body", "excerpt", "image_url"])
             material.tags.set(tags[:2])
         User = get_user_model()
         credentials = [
