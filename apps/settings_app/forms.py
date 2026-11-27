@@ -6,8 +6,9 @@ from .models import SiteSettings
 class SiteSettingsForm(forms.ModelForm):
     class Meta:
         model = SiteSettings
-        fields = ("background_color", "text_color", "accent_color", "primary_color", "font_family", "base_font_size")
+        fields = ("theme_mode", "background_color", "text_color", "accent_color", "primary_color", "font_family", "base_font_size")
         widgets = {
+            "theme_mode": forms.HiddenInput(),
             "background_color": forms.TextInput(attrs={"type": "color"}),
             "text_color": forms.TextInput(attrs={"type": "color"}),
             "accent_color": forms.TextInput(attrs={"type": "color"}),

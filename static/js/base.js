@@ -84,9 +84,37 @@ document.addEventListener("DOMContentLoaded", function () {
     const fonts = {dm_sans: "'DM Sans', system-ui, sans-serif", manrope: "'Manrope', system-ui, sans-serif", system: "system-ui, sans-serif", serif: "Georgia, serif"};
     if (font) preview.style.setProperty("--preview-font", fonts[font.value] || fonts.dm_sans);
     if (size) preview.style.setProperty("--preview-size", size.value + "px");
+    refreshSelectedPreset();
   }
   const presetData = document.getElementById("theme-presets-data");
   const themePresets = presetData ? JSON.parse(presetData.textContent) : {};
+  function currentPresetName() {
+    const colorNames = ["background_color", "text_color", "accent_color", "primary_color"];
+    const current = {};
+    colorNames.forEach(function (name) {
+      const field = document.querySelector('[data-color-text][name="' + name + '"]');
+      current[name] = field ? field.value.toLowerCase() : "";
+    });
+    const font = document.querySelector('[name="font_family"]');
+    const size = document.querySelector('[name="base_font_size"]');
+    const mode = document.querySelector('[name="theme_mode"]');
+    current.font_family = font ? font.value : "";
+    current.base_font_size = size ? String(size.value) : "";
+    const exactPreset = Object.keys(themePresets).find(function (name) {
+      return ["background_color", "text_color", "accent_color", "primary_color", "font_family", "base_font_size"].every(function (key) {
+        return String(themePresets[name][key]).toLowerCase() === current[key];
+      });
+    });
+    return exactPreset || (mode && themePresets[mode.value] ? mode.value : "");
+  }
+  function refreshSelectedPreset(selectedName) {
+    const activeName = selectedName || currentPresetName();
+    document.querySelectorAll("[data-theme-preset-card]").forEach(function (card) {
+      const active = card.dataset.themePresetCard === activeName;
+      card.classList.toggle("is-selected", active);
+      card.setAttribute("aria-pressed", String(active));
+    });
+  }
   function applyThemePreset(name) {
     const preset = themePresets[name];
     if (!preset) return;
@@ -104,13 +132,25 @@ document.addEventListener("DOMContentLoaded", function () {
         field.dispatchEvent(new Event("change", {bubbles: true}));
       }
     });
-    document.querySelectorAll("[data-theme-preset-card]").forEach(function (card) {
-      card.classList.toggle("is-selected", card.dataset.themePresetCard === name);
-    });
+    const mode = document.querySelector('[name="theme_mode"]');
+    if (mode) {
+      mode.value = name;
+      mode.dispatchEvent(new Event("change", {bubbles: true}));
+    }
+    refreshSelectedPreset(name);
     updateSitePreview();
   }
-  document.querySelectorAll("[data-theme-preset]").forEach(function (button) {
-    button.addEventListener("click", function () { applyThemePreset(button.dataset.themePreset); });
+  document.querySelectorAll("[data-theme-preset-card]").forEach(function (card) {
+    card.addEventListener("click", function () { applyThemePreset(card.dataset.themePresetCard); });
+    card.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        applyThemePreset(card.dataset.themePresetCard);
+      }
+    });
+  });
+  document.querySelectorAll("[data-theme-preset-reset]").forEach(function (button) {
+    button.addEventListener("click", function () { applyThemePreset(button.dataset.themePresetReset); });
   });
   document.querySelectorAll('[name="font_family"], [name="base_font_size"]').forEach(function (field) { field.addEventListener("input", updateSitePreview); field.addEventListener("change", updateSitePreview); });
   updateSitePreview();

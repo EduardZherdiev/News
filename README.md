@@ -2,7 +2,7 @@
 
 Django-проєкт із PostgreSQL/SQLite-compatible налаштуваннями, DRF, WhiteNoise, автоматичною модерацією коментарів, рекомендаціями та RSS/Atom імпортом.
 
-Детальний опис архітектури, застосунків, потоку Django-запиту та системи теми: [docs/project-architecture.md](docs/project-architecture.md).
+Документація: [архітектура](docs/project-architecture.md), [алгоритм рекомендацій](docs/recommendation-algorithm.md), [адміністративна панель](docs/admin-panel.md).
 
 ## Локальний запуск
 

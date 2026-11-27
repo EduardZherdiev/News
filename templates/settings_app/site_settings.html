@@ -11,19 +11,19 @@
         <div class="theme-presets-heading"><div><span class="eyebrow">ШВИДКИЙ ВИБІР</span><h2 id="theme-presets-title">Стандартні теми</h2></div><small>Кольори можна змінити вручну нижче.</small></div>
         <div class="theme-preset-grid">
           {% for key, preset in theme_presets.items %}
-            <article class="theme-preset-card" data-theme-preset-card="{{ key }}">
+            <article class="theme-preset-card" data-theme-preset-card="{{ key }}" role="button" tabindex="0" aria-pressed="false" aria-label="Вибрати {{ preset.label }}">
               <div class="theme-preset-swatches" aria-label="Кольори пресету {{ preset.label }}"><span style="background:{{ preset.background_color }}"></span><span style="background:{{ preset.text_color }}"></span><span style="background:{{ preset.accent_color }}"></span><span style="background:{{ preset.primary_color }}"></span></div>
-              <strong>{{ preset.label }}</strong><small>{{ preset.description }}</small>
-              <button class="outline-link" type="button" data-theme-preset="{{ key }}">Вибрати тему</button>
+              <strong>{{ preset.label }}</strong><small>{{ preset.description }}</small><small class="theme-preset-codes">{{ preset.background_color }} · {{ preset.text_color }} · {{ preset.accent_color }} · {{ preset.primary_color }}</small>
             </article>
           {% endfor %}
         </div>
-        <div class="theme-preset-reset"><span>Скинути всі поля до стандартного пресету:</span><button class="outline-link" type="button" data-theme-preset="light">Світла за замовчуванням</button><button class="outline-link" type="button" data-theme-preset="dark">Темна за замовчуванням</button></div>
+        <div class="theme-preset-reset"><span>Скинути форму:</span><button class="outline-link" type="button" data-theme-preset-reset="light">Світла за замовчуванням</button><button class="outline-link" type="button" data-theme-preset-reset="dark">Темна за замовчуванням</button></div>
         <small class="field-help">Вибір заповнює форму і прев’ю. Щоб зберегти його для сайту, натисніть «Зберегти налаштування».</small>
       </section>
       <form method="post" class="profile-form settings-form">{% csrf_token %}
         {% for field in form %}
-          {% if field.name == 'background_color' or field.name == 'text_color' or field.name == 'accent_color' or field.name == 'primary_color' %}
+          {% if field.name == 'theme_mode' %}{{ field }}
+          {% elif field.name == 'background_color' or field.name == 'text_color' or field.name == 'accent_color' or field.name == 'primary_color' %}
             <div class="color-setting" data-color-setting>
               <label for="{{ field.id_for_label }}">{{ field.label }}</label>
               <div class="color-setting-controls">
@@ -44,7 +44,13 @@
     <section class="profile-card site-preview-card" data-site-preview style="--preview-background:#f7f8fa;--preview-text:#1f2937;--preview-accent:#ff6b4a;--preview-primary:#172033;--preview-font:'DM Sans',system-ui,sans-serif;--preview-size:16px">
       <h2>Прев’ю сторінки</h2>
       <div class="site-preview-window">
-        <div class="site-preview-header" style="background:var(--preview-primary);"><span class="site-preview-logo">М</span><strong>Міські новини</strong><span class="site-preview-nav">Головна&nbsp;&nbsp; Матеріали</span></div>
+        <div class="site-preview-header" style="background:var(--preview-primary);">
+          <div class="site-preview-header-inner">
+            <div class="site-preview-brand"><span class="site-preview-logo">М</span><span>Міські<br><strong>новини</strong></span></div>
+            <nav class="site-preview-nav-links" aria-label="Навігація прев’ю"><span>Головна</span><span>Матеріали</span><span>Правила</span><span>Редакція</span></nav>
+            <div class="site-preview-tools"><div class="site-preview-search"><span>Пошук новин</span><b>⌕</b></div><span class="site-preview-tool">☾</span><span class="site-preview-tool">◯</span></div>
+          </div>
+        </div>
         <div class="site-preview-body" style="background:var(--preview-background);color:var(--preview-text);font-family:var(--preview-font);font-size:var(--preview-size)">
           <span class="site-preview-eyebrow" style="color:var(--preview-accent)">МАТЕРІАЛИ</span>
           <h3>Заголовок новини</h3>

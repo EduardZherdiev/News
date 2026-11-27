@@ -43,7 +43,7 @@ LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/"
 REST_FRAMEWORK = {"DEFAULT_PAGINATION_CLASS":"rest_framework.pagination.PageNumberPagination", "PAGE_SIZE":20, "DEFAULT_PERMISSION_CLASSES":["rest_framework.permissions.AllowAny"]}
 STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
-DEFAULT_THEME = {"background_color":"#f7f8fa", "text_color":"#1f2937", "accent_color":"#ff6b4a", "primary_color":"#172033", "font_family":"dm_sans", "base_font_size":16}
+DEFAULT_THEME = {"theme_mode":"light", "background_color":"#f7f8fa", "text_color":"#1f2937", "accent_color":"#ff6b4a", "primary_color":"#172033", "font_family":"dm_sans", "base_font_size":16}
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,

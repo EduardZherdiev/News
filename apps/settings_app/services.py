@@ -5,6 +5,7 @@ from .models import SiteSettings
 
 THEME_PRESETS = {
     "light": {
+        "theme_mode": "light",
         "label": "Світла тема",
         "description": "Світлий фон, темний текст і теплий акцент.",
         "background_color": "#f7f8fa",
@@ -15,6 +16,7 @@ THEME_PRESETS = {
         "base_font_size": 16,
     },
     "dark": {
+        "theme_mode": "dark",
         "label": "Темна тема",
         "description": "Темний фон, світлий текст і помаранчевий акцент.",
         "background_color": "#121820",
@@ -34,7 +36,7 @@ def get_settings():
 
 def update_settings(user, **values):
     obj = get_settings()
-    allowed = {"background_color", "text_color", "accent_color", "primary_color", "font_family", "base_font_size"}
+    allowed = {"theme_mode", "background_color", "text_color", "accent_color", "primary_color", "font_family", "base_font_size"}
     for key, value in values.items():
         if key in allowed:
             setattr(obj, key, value)

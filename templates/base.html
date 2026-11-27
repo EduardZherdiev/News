@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="{% static 'css/theme.css' %}">
   <style>:root{--background-color:{{ site_settings.background_color|default:'#f7f8fa' }};--text-color:{{ site_settings.text_color|default:'#1f2937' }};--accent-color:{{ site_settings.accent_color|default:'#ff6b4a' }};--primary-color:{{ site_settings.primary_color|default:'#172033' }};--base-font-size:{{ site_settings.base_font_size|default:16 }}px;--site-font:{{ site_settings.font_family_css|default:"'DM Sans', system-ui, sans-serif" }};--surface-color:color-mix(in srgb,var(--background-color) 91%,white);--border-color:color-mix(in srgb,var(--text-color) 13%,transparent);--muted-color:color-mix(in srgb,var(--text-color) 58%,var(--background-color))}</style>
 </head>
-<body>
+<body data-site-theme="{{ site_settings.theme_mode|default:'light' }}">
   <header class="site-header">
     <div class="header-inner">
       <a class="brand" href="{% url 'materials:home' %}"><span class="brand-mark">М</span><span>Міські<br><b>новини</b></span></a>
@@ -72,11 +72,14 @@
         });
       });
     });
-    const currentTheme = sessionStorage.getItem("news-theme") || "light";
-    document.body.classList.toggle("theme-dark", currentTheme === "dark");
+    const siteTheme = document.body.dataset.siteTheme || "light";
+    const storedTheme = sessionStorage.getItem("news-theme") || "light";
+    const currentTheme = siteTheme === "dark" ? "dark" : storedTheme;
+    document.body.classList.toggle("theme-dark", currentTheme === "dark" && siteTheme !== "dark");
     document.querySelectorAll(".theme-toggle-client").forEach(function (button) {
       button.textContent = currentTheme === "dark" ? "☀" : "☾";
       button.addEventListener("click", function () {
+        if (siteTheme === "dark") return;
         const theme = document.body.classList.contains("theme-dark") ? "light" : "dark";
         document.body.classList.toggle("theme-dark", theme === "dark");
         sessionStorage.setItem("news-theme", theme);
