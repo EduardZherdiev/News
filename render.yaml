@@ -2,6 +2,7 @@ services:
   - type: web
     name: city-news-portal
     runtime: python
+    plan: free
     buildCommand: pip install -r requirements/production.txt && python manage.py collectstatic --noinput
     startCommand: python manage.py migrate --noinput && python manage.py create_portal_admin_group && gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
     envVars:
@@ -19,5 +20,6 @@ services:
         sync: false
 databases:
   - name: city-news-db
+    plan: free
     databaseName: news
     user: news
