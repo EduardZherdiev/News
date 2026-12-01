@@ -1,10 +1,10 @@
 # Портал новин міста
 
-Django-проєкт із PostgreSQL/SQLite-compatible налаштуваннями, DRF, WhiteNoise, автоматичною модерацією коментарів, рекомендаціями та RSS/Atom імпортом.
+Django-застосунок із новинами, пошуком, акаунтами користувачів, коментарями, модерацією, збереженими матеріалами та рекомендаціями.
 
-Документація: [архітектура](docs/project-architecture.md), [алгоритм рекомендацій](docs/recommendation-algorithm.md), [адміністративна панель](docs/admin-panel.md).
+Production: [city-news-portal.onrender.com](https://city-news-portal.onrender.com/)
 
-## Локальний запуск
+## Запуск локально
 
 ```powershell
 python -m venv .venv
@@ -16,27 +16,18 @@ python manage.py create_portal_admin_group
 python manage.py runserver
 ```
 
-Health check: `http://127.0.0.1:8000/health/`. Тести: `pytest -q`. Docker Compose запускає web і PostgreSQL: `docker compose up --build`.
+Перевірка стану: `http://127.0.0.1:8000/health/`.
 
-### Тестові облікові записи
+Тести:
 
-Команда `seed_demo_data` створює їх лише для локальної розробки:
+```powershell
+pytest -q
+```
 
-| Роль | Логін | Пароль |
-|---|---|---|
-| Адміністратор | `admin` | `AdminNews2026!` |
-| Редактор | `editor` | `EditorNews2026!` |
-| Читач | `reader` | `ReaderNews2026!` |
+Docker Compose запускає застосунок і PostgreSQL:
 
-Адміністратор: `http://localhost:8000/admin/`. Не використовуйте ці паролі у production.
+```powershell
+docker compose up --build
+```
 
-## Основні URL
-
-- `/` — опубліковані матеріали; `/search/?q=...` — пошук; `/site-rules/` — правила сайту.
-- `/account/register/`, `/account/login/`, `/saved/`, `/recommendations/`.
-- `/dashboard/` — адміністративна черга за permission.
-- `/api/materials/`, `/api/search/`, `/api/saved-materials/`, `/api/recommendations/`.
-
-## Render
-
-`render.yaml` створює web service і PostgreSQL. Додайте `SECRET_KEY`, `ALLOWED_HOSTS` та `CSRF_TRUSTED_ORIGINS`; release command застосовує міграції, collectstatic виконується під час build. Media-файли не покладаються на ephemeral filesystem.
+Для production використовуються PostgreSQL, Gunicorn і WhiteNoise. Налаштування задаються через змінні середовища з `.env.example`.
